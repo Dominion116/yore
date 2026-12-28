@@ -1,4 +1,5 @@
-import { sessionScripts, tryScript } from '../content/interviews'
+import { tryScript } from '../content/interviews'
+import { scriptFor } from '../family/store'
 import { Interview, InterviewShell } from '../interview/Interview'
 import { ButtonLink } from '../ui/kit'
 
@@ -9,7 +10,7 @@ import { ButtonLink } from '../ui/kit'
 export function InterviewPage({ path }: { path: string }) {
   const state = new URLSearchParams(location.search).get('state')
   const code = path.startsWith('/app/session/') ? path.slice('/app/session/'.length) : null
-  const script = code === null ? tryScript : Object.hasOwn(sessionScripts, code) ? sessionScripts[code] : undefined
+  const script = code === null ? tryScript : scriptFor(code)
 
   if (state === 'waking') {
     return (
