@@ -97,3 +97,100 @@
   .family-head { grid-template-columns: 1fr auto; align-items: end; }
   .story { grid-template-columns: 144px minmax(0, 1fr); gap: 32px; }
 }
+
+/* Chapter pictures */
+.scene { --drift: 0; position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: var(--color-surface-2); border-radius: var(--radius-sm); }
+.scene .drift-near { display: block; }
+.exchange { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lamp { fill: #55555c; }
+.lamp[data-lit='true'] { fill: var(--data-school); }
+@media (prefers-reduced-motion: no-preference) {
+  .lamp { transition: fill 300ms var(--ease-out); }
+  .exchange[data-speaking='true'] .lamp { animation: ring-lamp 1400ms steps(1) infinite; animation-delay: calc(var(--i) * -127ms); }
+  .exchange[data-speaking='true'] .lamp[data-lit='true'] { animation: none; }
+}
+@keyframes ring-lamp { 0% { fill: var(--data-school); } 12% { fill: #55555c; } }
+
+/* The storyteller's book */
+.book { display: grid; gap: 56px; }
+.book-head { display: grid; gap: 32px; }
+.book-cover { width: min(56%, 240px); }
+.book-about { display: grid; align-content: center; gap: 20px; min-width: 0; }
+.book-about h1 { overflow-wrap: anywhere; }
+.book-about > p { max-width: 56ch; }
+.book-about .share { max-width: 520px; }
+.book-facts { display: flex; flex-wrap: wrap; gap: 16px 40px; }
+.book-facts dd { margin: 0; }
+.book-body { display: grid; gap: 32px; }
+.book-body > [role='tabpanel'] { min-width: 0; }
+@media (min-width: 900px) {
+  .book-head { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: center; }
+  .book-cover { width: min(100%, 340px); justify-self: center; }
+}
+
+.chapters { display: grid; gap: 40px 32px; }
+.chapter-card { display: grid; gap: 16px; border-radius: var(--radius-sm); }
+.chapter-words { display: grid; gap: 6px; }
+@media (hover: hover) { .chapter-card:hover .headline { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } }
+@media (min-width: 768px) { .chapters { grid-template-columns: 1fr 1fr; } }
+
+.recordings { display: grid; gap: 16px; max-width: 760px; }
+.recordings .accordion-inner { color: var(--color-ink); font-size: 16px; line-height: 24px; }
+.passages { display: grid; margin-block-start: 8px; }
+.passages li { padding: 20px 16px; margin-inline: -16px; scroll-margin-block: 120px; border-radius: var(--radius-sm); }
+.passages li:focus { outline: none; }
+.passages li[data-marked='true'] { background: var(--color-highlight); color: var(--color-ink-strong); }
+.passages li[data-marked='true'] .said-asked { color: var(--color-ink); }
+
+.said { display: grid; justify-items: start; gap: 6px; }
+.said-asked { color: var(--color-ink-subtle); }
+.said-words { color: var(--color-ink-strong); }
+.said-play { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--color-ink-strong); }
+
+.mentioned { display: grid; gap: 56px; }
+.mention-list { display: grid; gap: 0 40px; margin-block-start: 20px; }
+.mention-list > li { display: flex; gap: 16px; padding-block: 20px; border-block-start: 1px solid var(--color-hairline-strong); }
+.mention-words { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.found { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 8px; }
+@media (min-width: 640px) { .mention-list { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1024px) { .mention-list { grid-template-columns: repeat(3, 1fr); } }
+
+/* A chapter */
+.chapter { display: grid; gap: 40px; }
+.chapter > * { min-width: 0; }
+.chapter-head { display: grid; justify-items: start; gap: 24px; }
+.chapter .scene { width: 100%; }
+.player { display: grid; justify-items: start; align-items: center; gap: 16px; padding-block: 20px 12px; }
+.player-words { display: grid; align-content: start; gap: 4px; min-height: 98px; }
+.player[role='alert'] .player-words { min-height: 0; }
+.player .sample-lines { width: 100%; }
+.chapter-text { display: grid; gap: 28px; }
+.chapter-hint { max-width: 48ch; }
+.paragraph { display: grid; gap: 4px; }
+.paragraph-words { max-width: 34em; font: 400 clamp(1.25rem, 1.15rem + 0.4vw, 1.4375rem)/1.5 var(--font-display); color: var(--color-ink-strong); }
+.paragraph-words span { background: linear-gradient(var(--color-highlight), var(--color-highlight)) no-repeat 0 0 / 0 100%; }
+.paragraph[data-open='true'] .paragraph-words span { background-size: 100% 100%; }
+@media (prefers-reduced-motion: no-preference) { .paragraph-words span { transition: background-size 400ms var(--ease-out); } }
+.source-toggle { min-height: 44px; padding-block: 8px; color: var(--color-ink-subtle); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--color-hairline-strong); }
+.source-toggle[aria-expanded='true'] { color: var(--color-ink-strong); }
+@media (hover: hover) { .source-toggle:hover { color: var(--color-ink-strong); text-decoration-color: currentColor; } }
+.source-said { display: grid; justify-items: start; gap: 4px; padding-block: 12px; border-block-start: 1px solid var(--color-hairline-strong); font-size: 14px; line-height: 20px; }
+.link-tall, .source-said .link { display: inline-flex; align-items: center; min-height: 32px; }
+@media (pointer: coarse) { .link-tall, .source-said .link { min-height: 44px; } }
+.chapter-next { padding-block-start: 40px; border-block-start: 1px solid var(--color-hairline-strong); }
+.chapter-waiting { display: grid; gap: 16px; max-width: 680px; }
+@media (min-width: 768px) {
+  .chapter > section > .scene, .chapter > div > .scene { aspect-ratio: auto; height: clamp(300px, 34vw, 440px); }
+  .player { grid-template-columns: auto minmax(0, 1fr) 220px; gap: 24px; }
+  .player-words { min-height: 72px; }
+  .player[role='alert'] { grid-template-columns: minmax(0, 1fr) auto; }
+  .chapter-next .chapter-card { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 32px; }
+}
+@media (min-width: 900px) {
+  .chapter { gap: 56px; }
+  .chapter-head { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  /* The open source sits in the margin, so the text never moves. */
+  .chapter-text { padding-block-end: 96px; }
+  .paragraph { position: relative; width: calc((100% - 64px) * 7 / 11); }
+  .source > div { position: absolute; top: 6px; left: calc(100% + 64px); width: calc(100% * 4 / 7); }
+}

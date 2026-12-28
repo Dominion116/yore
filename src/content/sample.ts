@@ -42,11 +42,11 @@ export type FaceSpec = {
   style: 'short' | 'long' | 'bun' | 'cap'; glasses?: boolean; beard?: boolean
 }
 export const people: { id: string; name: string; role: string; quote: string; face: FaceSpec }[] = [
-  { id: 'bridie', name: 'Bridie', role: 'His mother', quote: 'She never charged for a button.', face: { bg: '#c3b1f7', skin: '#f0c5a4', hair: '#5a3522', shirt: '#111111', style: 'bun' } },
-  { id: 'maeve', name: 'Maeve', role: 'His wife', quote: 'She kept all eleven fault reports.', face: { bg: '#0070e0', skin: '#f3cdb0', hair: '#a8431f', shirt: '#ffffff', style: 'long' } },
+  { id: 'bridie', name: 'Bridie', role: 'His mother', quote: 'She never charged. Never once.', face: { bg: '#c3b1f7', skin: '#f0c5a4', hair: '#5a3522', shirt: '#111111', style: 'bun' } },
+  { id: 'maeve', name: 'Maeve', role: 'His wife', quote: 'She kept the fault reports. All eleven of them.', face: { bg: '#0070e0', skin: '#f3cdb0', hair: '#a8431f', shirt: '#ffffff', style: 'long' } },
   { id: 'con', name: 'Con Riordan', role: 'He trained Tom', quote: 'He could find a fault by listening.', face: { bg: '#ffe92e', skin: '#8c5a3c', hair: '#1c1512', shirt: '#0070e0', style: 'short', glasses: true, beard: true } },
-  { id: 'denis', name: 'Denis', role: 'His father', quote: 'He called it a quiet crossing.', face: { bg: '#d4d4d8', skin: '#e8b48f', hair: '#2b2b2b', shirt: '#33415c', style: 'cap', beard: true } },
-  { id: 'doyle', name: 'Mrs Doyle', role: 'His landlady', quote: 'She stood outside with a watch.', face: { bg: '#ffe92e', skin: '#f0c5a4', hair: '#c9c9ce', shirt: '#6a4fc0', style: 'bun', glasses: true } },
+  { id: 'denis', name: 'Denis', role: 'His father', quote: 'He’d just say it was a quiet crossing.', face: { bg: '#d4d4d8', skin: '#e8b48f', hair: '#2b2b2b', shirt: '#33415c', style: 'cap', beard: true } },
+  { id: 'doyle', name: 'Mrs Doyle', role: 'His landlady', quote: 'She charged me sixpence for a bath.', face: { bg: '#ffe92e', skin: '#f0c5a4', hair: '#c9c9ce', shirt: '#6a4fc0', style: 'bun', glasses: true } },
   { id: 'aoife', name: 'Aoife', role: 'His daughter', quote: 'She asked me to do this.', face: { bg: '#c3b1f7', skin: '#f3cdb0', hair: '#3a2015', shirt: '#0070e0', style: 'long', glasses: true } },
 ]
 export const tomFace: FaceSpec = { bg: '#0070e0', skin: '#eebd9a', hair: '#e9e9ec', shirt: '#ffffff', style: 'cap', beard: true }
@@ -96,7 +96,7 @@ export const chapters: { id: string; number: number; title: string; teaser: stri
       { who: 'narrator', text: 'His father, Denis, worked the boat that took passengers out to the liners.' },
       { who: 'tom', text: 'Most of them never came back. He’d just say it was a quiet crossing.' },
       { who: 'narrator', text: 'His mother, Bridie, kept a drapery shop on the hill.' },
-      { who: 'tom', text: 'She had a biscuit tin of odd buttons. If you lost one, she’d find you a match.' },
+      { who: 'tom', text: 'There was a biscuit tin under the counter, all odd buttons. If you lost one she’d find you a match.' },
     ],
   },
   {
@@ -110,10 +110,4 @@ export const chapters: { id: string; number: number; title: string; teaser: stri
       { who: 'tom', text: 'She kept the fault reports. All eleven of them.' },
     ],
   },
-]
-
-export const traced = [
-  { id: 'a', written: 'My mother kept a drapery shop on the hill, and under the counter she had a biscuit tin of odd buttons.', said: 'Mam had the drapery up the hill. There was a biscuit tin under the counter, all odd buttons.', source: 'Session 2, 03:12' },
-  { id: 'b', written: 'If you lost one, she would find you a match, and she never charged for it.', said: 'If you lost one she’d find you a match. She never charged. Never once.', source: 'Session 2, 03:40' },
-  { id: 'c', written: 'My father carried people out to the liners, and most of them never came back.', said: 'My father carried people out to the liners, and most of them never came back.', source: 'Session 1, 02:05' },
 ]

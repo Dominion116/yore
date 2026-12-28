@@ -4,8 +4,11 @@ import { pickVoice } from './voice'
 
 const words = (text: string) => text.split(' ').length
 
+/** Stops whichever player on the page is speaking, so two never talk at once. */
+let stopSpeaker: (() => void) | null = null
+
 /**
- * Reads a chapter aloud with the browser's own voices, one line at a time.
+ * Reads lines aloud with the browser's own voices, one at a time.
  * Phase 4 replaces this with the real audio file. If the browser has no voices,
  * or a voice stalls, the lines still advance at reading pace.
  */
@@ -15,20 +18,26 @@ export function useNarration(lines: Line[]) {
   const run = useRef(0)
   const timer = useRef(0)
 
-  const halt = useCallback(() => {
+  // Speech belongs to the whole page, so a player only cancels it while it is the one speaking.
+  const pause = useCallback(() => {
     run.current++
     clearTimeout(timer.current)
+    setPlaying(false)
+    if (stopSpeaker !== pause) return
+    stopSpeaker = null
     window.speechSynthesis?.cancel()
   }, [])
 
   const playFrom = useCallback((start: number) => {
-    halt()
+    stopSpeaker?.()
+    pause()
+    stopSpeaker = pause
     const id = run.current
     const say = (i: number) => {
       if (id !== run.current) return
       clearTimeout(timer.current)
       if (i >= lines.length) {
-        setPlaying(false)
+        pause()
         setIndex(0)
         return
       }
@@ -56,12 +65,10 @@ export function useNarration(lines: Line[]) {
     }
     setPlaying(true)
     say(start)
-  }, [halt, lines])
-
-  const pause = useCallback(() => { halt(); setPlaying(false) }, [halt])
+  }, [pause, lines])
 
   // A new chapter starts from its first line, and leaving the page stops the voice.
-  useEffect(() => { setIndex(0); setPlaying(false); return halt }, [lines, halt])
+  useEffect(() => { setIndex(0); return pause }, [lines, pause])
 
   return { index, playing, playFrom, pause }
 }

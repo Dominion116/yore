@@ -227,7 +227,7 @@ function Ending({ script, clips, uploadFails, onRemove, onAgain, onResume }: { s
         <div className="iv-end-actions">
           {onResume && !removed && <Button size="xl" onClick={onResume}>Go back to the question</Button>}
           {script.id === 'try' || !answers.length
-            ? <ButtonLink href="/#sample" variant="inverse" size="xl">Hear a finished chapter</ButtonLink>
+            ? <ButtonLink href="/app/book/harbour" variant="inverse" size="xl">Hear a finished chapter</ButtonLink>
             : null}
           <Button size="xl" onClick={() => (answers.length ? setAsking('again') : onAgain())}>Begin again</Button>
           {answers.length > 0 && <Button size="xl" variant="ghost" onClick={() => setAsking('delete')}>Delete my recordings</Button>}

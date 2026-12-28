@@ -54,7 +54,7 @@ export function Accordion({ items, open, onOpen }: { items: { id: string; title:
   )
 }
 
-export function Tabs({ label, items, value, onChange }: { label: string; items: { id: string; name: string }[]; value: string; onChange: (id: string) => void }) {
+export function Tabs({ label, items, value, onChange, panel }: { label: string; items: { id: string; name: string }[]; value: string; onChange: (id: string) => void; panel?: string }) {
   const list = useRef<HTMLDivElement>(null)
   const onKey = (e: KeyboardEvent) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
@@ -66,7 +66,7 @@ export function Tabs({ label, items, value, onChange }: { label: string; items: 
   return (
     <div className="tabs" role="tablist" aria-label={label} ref={list} onKeyDown={onKey}>
       {items.map((i) => (
-        <button key={i.id} type="button" role="tab" className="tab body-sm" aria-selected={i.id === value} tabIndex={i.id === value ? 0 : -1} onClick={() => onChange(i.id)}>
+        <button key={i.id} type="button" role="tab" id={panel && `${panel}-${i.id}`} aria-controls={panel} className="tab body-sm" aria-selected={i.id === value} tabIndex={i.id === value ? 0 : -1} onClick={() => onChange(i.id)}>
           {i.name}
         </button>
       ))}

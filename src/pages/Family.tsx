@@ -44,11 +44,10 @@ export function FamilyHome({ family }: { family: Family }) {
                 </div>
                 <p className="subtle">{sample ? 'Tom has recorded eight sessions. The next one picks up at Mrs Doyle’s house.' : `The first session is about ${lifePeriod(s.period).name.toLowerCase()}.`}</p>
                 <div className="setup-actions">
+                  <ButtonLink href={`/app/story/${s.code}`} size="lg" icon="book">Open the book</ButtonLink>
                   <Button size="lg" icon="link" onClick={() => setSharing(s)}>Share the link</Button>
                   <ButtonLink href={`/app/session/${s.code}`} size="lg">Open the interview</ButtonLink>
-                  {sample
-                    ? <ButtonLink href="/#sample" size="lg">Hear a chapter</ButtonLink>
-                    : <Button size="lg" variant="ghost" aria-label={`Delete ${possessive(s.name)} story`} onClick={() => setRemoving(s)}>Delete</Button>}
+                  {!sample && <Button size="lg" variant="ghost" aria-label={`Delete ${possessive(s.name)} story`} onClick={() => setRemoving(s)}>Delete</Button>}
                 </div>
               </div>
             </li>
