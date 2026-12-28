@@ -65,7 +65,8 @@ Yore works for anyone's story: a grandparent, a parent, or yourself.
   - `/app/session/:code`: the storyteller's interview screen, opened from a link the organiser shares. One large button, the question shown in large text and spoken aloud.
   - `/app/story/:code`: the storyteller's book, with its chapters, recordings, and people and places. A new book explains when its first chapter will arrive. The sample book opens without signing in.
   - `/app/book/:id`: a chapter page with text and audio, shareable with family members by link.
-- **`/docs`:** how it works, what is stored and where, and how to run it.
+- **`/docs`:** a three-column guide to how it works, what is stored and where, and how to run it, with search.
+- **`/privacy` and `/terms`:** the privacy policy and the terms of service, in the same reader. Both describe the live version, so they must be updated before the server receives any family's data.
 
 ## 4. Scope
 

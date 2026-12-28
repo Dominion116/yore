@@ -8,6 +8,7 @@ const links = [
   { href: '/#conversation', name: 'The conversation' },
   { href: '/#sample', name: 'Sample book' },
   { href: '/#privacy', name: 'Privacy' },
+  { href: '/docs', name: 'Docs' },
 ]
 
 export function Nav() {
@@ -31,7 +32,7 @@ export function Nav() {
       toggle.current?.focus()
     }
     const onDown = (e: PointerEvent) => !header.current?.contains(e.target as Node) && setOpen(false)
-    const wide = matchMedia('(min-width: 900px)')
+    const wide = matchMedia('(min-width: 1024px)')
     const onWide = () => wide.matches && setOpen(false)
     addEventListener('keydown', onKey)
     addEventListener('pointerdown', onDown)
@@ -91,6 +92,8 @@ export function Footer() {
         <nav aria-label="The project">
           <h2 className="body-sm strong">The project</h2>
           <Link href="/design" className="body-sm subtle">Design system</Link>
+          <Link href="/privacy" className="body-sm subtle">Privacy policy</Link>
+          <Link href="/terms" className="body-sm subtle">Terms of service</Link>
         </nav>
       </div>
       <div className="container footer-bar caption subtle">
