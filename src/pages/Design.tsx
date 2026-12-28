@@ -24,6 +24,7 @@ const data = [
   ['data-school', '#FFE92E', 'School is always yellow.'],
   ['data-love', '#C3B1F7', 'Love and family is lavender.'],
   ['data-places', '#D4D4D8', 'Places are always grey.'],
+  ['data-advice', '#FF9D7A', 'Advice is always coral.'],
 ]
 const type: [string, string, string][] = [
   ['display-xl', 'Newsreader, 44–80px', 'Tell me about the harbour.'],

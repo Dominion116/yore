@@ -59,8 +59,9 @@ Yore works for anyone's story: a grandparent, a parent, or yourself.
   - privacy promises
   - "Try an interview" and "Start a story" buttons
 - **`/app`:** the product.
-  - `/app` sign-in for the family organiser (a family passcode) and a **Try an interview** entry that needs no sign-in.
-  - `/app/family`: the storyteller's book, with chapters, the audiobook player, transcripts, and people and places mentioned.
+  - `/app` sign-in for the family organiser (a family passcode of three words, made by Yore so nobody reuses a personal password) and a **Try an interview** entry that needs no sign-in.
+  - `/app/new`: the storyteller setup, ending with the interview link and the family passcode.
+  - `/app/family`: the family's storytellers, each opening the storyteller's book, with chapters, the audiobook player, transcripts, and people and places mentioned.
   - `/app/session/:code`: the storyteller's interview screen, opened from a link the organiser shares. One large button, the question shown in large text and spoken aloud.
   - `/app/book/:id`: a chapter page with text and audio, shareable with family members by link.
 - **`/docs`:** how it works, what is stored and where, and how to run it.
