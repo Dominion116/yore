@@ -262,6 +262,7 @@ export function Privacy() {
       <dl className="promises">
         {promises.map(([name, text]) => <div key={name}><dt className="title-sm">{name}</dt><dd className="body-sm subtle">{text}</dd></div>)}
       </dl>
+      <p className="body-sm promises-more"><Link href="/privacy" className="link link-tall">Read the privacy policy</Link></p>
     </section>
   )
 }
