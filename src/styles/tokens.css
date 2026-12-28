@@ -1,0 +1,61 @@
+/* Tokens from design.md (71UI Core), with playbook I type and the UI sample's data colours. */
+:root {
+  color-scheme: light;
+
+  --color-canvas: #ffffff;
+  --color-surface: #fafafa;
+  --color-surface-2: #f4f4f5;
+  --color-hairline: #ebebeb;
+  --color-hairline-strong: #d4d4d8;
+  --color-ink-strong: #111111;
+  --color-ink: #333333;
+  --color-ink-subtle: #6b6b6b;
+  --color-primary: #0070e0;
+  --color-primary-hover: #005fc2;
+  --color-on-primary: #ffffff;
+  --color-link: #0070e0;
+  --color-inverse: #111111;
+  --color-inverse-hover: #2b2b2b;
+  --color-on-inverse: #ffffff;
+  --color-control-border: #8a8a8a;
+  --color-success: #15b042;
+  --color-success-fill: #caface;
+  --color-on-success: #0e7a2f;
+  --color-warning-fill: #fff1d6;
+  --color-on-warning: #8a4b00;
+  --color-danger: #d92d20;
+  --color-danger-fill: #ffe8e6;
+  --color-on-danger: #b42318;
+  --color-info-fill: #e6f0ff;
+  --color-on-info: #0058b0;
+
+  /* One colour per life period. Used for data, highlights and illustration, never for controls. */
+  --data-childhood: #0070e0;
+  --data-work: #111111;
+  --data-school: #ffe92e;
+  --data-love: #c3b1f7;
+  --data-places: #d4d4d8;
+  --color-highlight: #ffe92e;
+
+  --font-display: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-full: 9999px;
+
+  --shadow-md: 0 0 0 1px rgb(0 0 0 / 0.05), 0 3px 3px -1.5px rgb(0 0 0 / 0.05),
+    0 12px 12px -6px rgb(0 0 0 / 0.05), 0 24px 24px -12px rgb(0 0 0 / 0.06);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --nav-height: 64px;
+  --container: 1280px;
+  --margin: 16px;
+  --section: 72px;
+}
+@media (min-width: 640px) { :root { --margin: 24px; } }
+@media (min-width: 1024px) { :root { --margin: 40px; --section: 128px; } }
