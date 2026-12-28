@@ -128,6 +128,6 @@
 .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-block-start: 56px; }
 @media (min-width: 900px) { .footer-grid { grid-template-columns: 2fr 1fr 1fr 1fr; } .footer-brand { grid-column: auto; } }
 
-/* Page shown for routes that arrive later in Phase 1 */
+/* Page not found */
 .soon { min-height: calc(100svh - var(--nav-height)); display: grid; place-content: center; justify-items: start; gap: 20px; }
 .soon p { max-width: 52ch; }
