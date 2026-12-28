@@ -139,6 +139,7 @@ export const docs: Doc[] = [
         { table: { head: ['What', 'Where it is kept', 'How long it lasts'], rows: [
           ['The storyteller’s first name, birth decade, places, topics to avoid and first part of life', 'Your browser’s storage', 'Until you delete the story or clear this site’s data'],
           ['The family passcode and interview codes', 'Your browser’s storage', 'Until you clear this site’s data'],
+          ['A note that you closed the cookie notice', 'Your browser’s storage', 'Until you clear this site’s data'],
           ['Voice recordings', 'The open tab’s memory', 'Until you delete them or close the tab'],
         ] } },
         'Yore doesn’t receive any of this, apart from the interview code, which reaches our web host as part of the link when someone opens it. The details in browser storage aren’t encrypted, so anyone who uses the same browser profile could read them.',
@@ -185,7 +186,7 @@ export const docs: Doc[] = [
         ] } },
       ] },
       { id: 'host', title: 'Put it online', blocks: [
-        'The build is a set of static files, so any static host can serve `dist/web`. Send every unknown address to `index.html`, because Yore handles its own addresses in the browser.',
+        'The build is a set of static files, so any static host can serve `dist/web`. Each page has its own HTML file, and `404.html` covers the rest. The build also writes a `_redirects` file, which Cloudflare Pages uses for private links. Another host needs the same rules.',
       ] },
     ],
   },
@@ -237,7 +238,7 @@ export const docs: Doc[] = [
         ] },
       ] },
       { id: 'browser', title: 'What stays in your browser', blocks: [
-        'When you start a story, your browser stores the storyteller’s first name, birth decade, places, topics to avoid and first part of life. It also stores your family passcode and interview codes. None of it is sent to us, with one exception. An interview code is part of the link, so our web host receives it when someone opens that link.',
+        'When you start a story, your browser stores the storyteller’s first name, birth decade, places, topics to avoid and first part of life. It also stores your family passcode and interview codes, and it remembers if you close the cookie notice. None of it is sent to us, with one exception. An interview code is part of the link, so our web host receives it when someone opens that link.',
         'When someone answers a question, the recording stays in the memory of that browser tab. It is never uploaded, and it is gone when the tab closes.',
         'The details in browser storage aren’t encrypted. If you share a computer, someone using the same browser profile could read them.',
       ] },

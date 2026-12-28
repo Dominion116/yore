@@ -69,7 +69,7 @@ Open the address that Vite prints, then try one of these pages:
 | `npm run build` | Checks the types, then builds the site into `dist/web` |
 | `npm run preview` | Serves the finished build on your computer |
 
-The build is a set of static files, so any static host can serve it. Send unknown addresses to `index.html`, because the app handles its own routes.
+The build is a set of static files with one HTML file for each page, plus `404.html`, `robots.txt` and `sitemap.xml`. It also writes a `_redirects` file that routes private links on Cloudflare Pages. Another host needs the same rules. If you change the domain, update `SITE_URL` in `src/meta.ts`.
 
 ## What works today
 
