@@ -15,7 +15,7 @@ const pages: Record<string, Meta> = {
   '/': { title: 'Yore: their stories, in their voice, for good', description: 'Yore interviews the people you love, one short conversation at a time, and turns their stories into an audiobook for the family.', index: true },
   '/design': { title: 'Yore: design system', description: 'See the colours, type, components and illustrations that make up the Yore interface.', index: true },
   '/app': { title: 'Yore: sign in', description: 'Enter the three words of your family passcode to open your family’s stories.', index: true },
-  '/app/try': { title: 'Yore: try an interview', description: 'Answer two short questions about your childhood aloud. You don’t need to sign in, and nothing is uploaded.', index: true },
+  '/app/try': { title: 'Yore: try an interview', description: 'Answer two short questions about your childhood aloud. You don’t need to sign in, and your recordings aren’t kept.', index: true },
   '/app/new': { title: 'Yore: start a story', description: 'Set up a storyteller in four steps, then send them a link to their first interview.', index: true },
   '/app/family': { title: 'Yore: your family', description: 'See your family’s storytellers, share interview links and open their books.', index: false },
   '/app/story/tom': { title: 'Yore: Tom Whelan’s book', description: 'Read and hear a sample book. Tom, a fictional storyteller, grew up in Cobh and worked nights at a Liverpool telephone exchange.', index: true },

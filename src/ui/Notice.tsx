@@ -24,12 +24,12 @@ function close() {
 }
 const useClosed = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, () => closed)
 
-/** Yore sets no cookies, so this says what is stored instead of asking for consent. */
+/** The only cookie keeps a family signed in, so this explains it instead of asking for consent. */
 export function CookieNotice() {
   if (useClosed()) return null
   return (
     <section className="notice" aria-label="Cookies and storage">
-      <p className="body-sm"><strong className="strong">Yore doesn’t use cookies.</strong> If you start a story, it is saved in this browser. <Link href="/privacy" className="link">Read the privacy policy</Link></p>
+      <p className="body-sm"><strong className="strong">Yore doesn’t track you.</strong> It uses one cookie, which keeps your family signed in. <Link href="/privacy" className="link">Read the privacy policy</Link></p>
       <Button size="lg" variant="inverse" onClick={close}>Close this notice</Button>
     </section>
   )

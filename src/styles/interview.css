@@ -52,3 +52,5 @@
   .iv-stage { min-height: 232px; }
   .iv-foot { gap: 4px; }
 }
+
+.iv-wait { flex: 1; display: grid; }

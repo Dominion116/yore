@@ -172,7 +172,7 @@ export function Design() {
         <Accordion open={topic} onOpen={setTopic} items={topics.slice(0, 3).map((t) => ({ id: t.id, title: t.name, body: t.about }))} />
         <Tabs label="Chapter views" value={tab} onChange={setTab} items={[{ id: 'read', name: 'Read' }, { id: 'listen', name: 'Listen' }, { id: 'transcript', name: 'Transcript' }]} />
         <div className="ds-row"><Button onClick={() => setDialog(true)}>Open a dialog</Button></div>
-        <Dialog open={dialog} onClose={() => setDialog(false)} title="Do you want to delete this recording?" description="This removes session 2 from Yore and from your Box folder. You can’t undo it.">
+        <Dialog open={dialog} onClose={() => setDialog(false)} title="Do you want to delete this recording?" description="This removes session 2 from Yore. You can’t undo it.">
           <div className="dialog-actions">
             <Button size="lg" onClick={() => setDialog(false)}>Keep it</Button>
             <Button size="lg" variant="danger" onClick={() => setDialog(false)}>Delete the recording</Button>

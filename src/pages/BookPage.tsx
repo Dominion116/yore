@@ -3,10 +3,10 @@ import { BookCover } from '../art/BookCover'
 import { Face } from '../art/Face'
 import { Said, Scene } from '../book/parts'
 import { book, mentions, passage, passages, places, sessionMinutes, sessionRange } from '../content/book'
-import { lifePeriod } from '../content/periods'
 import { people, sessions, totalMinutes } from '../content/sample'
-import { AppShell, ShareLink } from '../family/parts'
-import { possessive, sampleFamily, type Family, type Story } from '../family/store'
+import { AppShell } from '../family/parts'
+import { sampleFamily, type Family } from '../family/store'
+import { FamilyBook } from './FamilyBook'
 import { Link } from '../router'
 import { Accordion, Badge, ButtonLink, Tabs } from '../ui/kit'
 
@@ -23,7 +23,7 @@ export function BookPage({ code, family }: { code: string; family: Family | null
   const action = family ? <ButtonLink href="/app/family" variant="ghost" size="lg">Go to your family</ButtonLink> : <ButtonLink href="/app/new" variant="ghost" size="lg">Start a story</ButtonLink>
   if (code === 'tom') return <AppShell action={action}><SampleBook /></AppShell>
   const story = family?.stories.find((s) => s.code === code)
-  if (story) return <AppShell action={action}><NewBook story={story} /></AppShell>
+  if (story) return <AppShell action={action}><FamilyBook story={story} /></AppShell>
   return (
     <AppShell action={action}>
       <div className="signin">
@@ -34,23 +34,6 @@ export function BookPage({ code, family }: { code: string; family: Family | null
         <div><ButtonLink href={family ? '/app/family' : '/app'} variant="inverse" size="xl">{family ? 'Go to your family' : 'Sign in'}</ButtonLink></div>
       </div>
     </AppShell>
-  )
-}
-
-function NewBook({ story }: { story: Story }) {
-  return (
-    <div className="book-head">
-      <div className="book-cover"><BookCover {...story} /></div>
-      <div className="book-about">
-        <h1 className="display-lg">{possessive(story.name)} book is still empty.</h1>
-        <p className="body-lg">Yore writes a chapter once {story.name} has talked about a part of life in two sessions. The first session is about {lifePeriod(story.period).name.toLowerCase()}.</p>
-        <ShareLink code={story.code} name={story.name} />
-        <div className="setup-actions">
-          <ButtonLink href={`/app/session/${story.code}`} variant="inverse" size="xl">Open the interview</ButtonLink>
-          <ButtonLink href="/app/story/tom" size="xl">See a finished book</ButtonLink>
-        </div>
-      </div>
-    </div>
   )
 }
 
@@ -126,7 +109,7 @@ function SampleBook() {
           )}
           {view === 'recordings' && (
             <div className="recordings">
-              <p className="subtle">These are the passages Yore kept from each session. The full recordings will be in the family’s Box folder.</p>
+              <p className="subtle">These are the passages Yore kept from each session. In a real story, you can play every recording in full.</p>
               <Accordion
                 open={open}
                 onOpen={(id) => setOpen(id === open ? '' : id)}

@@ -11,11 +11,35 @@ export function pickVoice(who: Speaker): SpeechSynthesisVoice | null {
     : (pool.find((v) => /female|hazel|susan|sonia|zira|kate/i.test(v.name)) ?? pool[pool.length - 1])
 }
 
-export const hush = () => window.speechSynthesis?.cancel()
+let player: HTMLAudioElement | undefined
+let turn = 0
 
-/** Says one line in Yore's own voice. Does nothing if the browser can't speak. */
-export function say(text: string) {
+export const hush = () => {
+  turn++
+  player?.pause()
+  window.speechSynthesis?.cancel()
+}
+
+const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='
+
+/** Phones only allow sound that begins with a press, so this is called from one. */
+export function warmUp() {
+  player ??= new Audio()
+  player.src = SILENCE
+  void player.play().catch(() => {})
+}
+
+/** Says one line, from Yore's own recording if there is one, or else in a voice from the browser. */
+export function say(text: string, audio?: string) {
   hush()
+  if (!audio) return sayWithBrowser(text)
+  const mine = turn
+  player ??= new Audio()
+  player.src = audio
+  player.play().catch(() => { if (mine === turn) sayWithBrowser(text) })
+}
+
+function sayWithBrowser(text: string) {
   const voice = pickVoice('narrator')
   if (!voice) return
   const utterance = new SpeechSynthesisUtterance(text)

@@ -34,8 +34,10 @@ function pages(): Plugin {
   }
 }
 
-// The server (Phase 2) serves dist/web and is built to dist/server.js.
+// The server serves dist/web. vite.server.config.ts builds it.
 export default defineConfig({
   plugins: [react(), pages()],
   build: { outDir: OUT, emptyOutDir: true },
+  // `npm start` runs the server that answers these during development.
+  server: { proxy: { '/api': 'http://localhost:8080' } },
 })
