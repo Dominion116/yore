@@ -67,6 +67,7 @@ Yore works for anyone's story: a grandparent, a parent, or yourself.
   - `/app/book/:id`: a chapter page with text and audio, shareable with family members by link.
 - **`/docs`:** a three-column guide to how it works, what is stored and where, and how to run it, with search.
 - **`/privacy` and `/terms`:** the privacy policy and the terms of service, in the same reader. Both describe the live version, so they must be updated before the server receives any family's data.
+- **Page details:** `src/meta.ts` holds every title and description. The build writes them into each page's HTML, with the 404 page, `robots.txt` and `sitemap.xml`. When the site moves to the Sprite, change `SITE_URL` there, and make the server follow the rules in `_redirects` and return `404.html` with a 404 status.
 
 ## 4. Scope
 

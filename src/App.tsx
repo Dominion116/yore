@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { BookPage } from './pages/BookPage'
 import { ChapterPage } from './pages/ChapterPage'
-import { chapterById } from './content/book'
 import { docAt } from './content/docs'
 import { DocsPage } from './pages/DocsPage'
 import { Design } from './pages/Design'
@@ -12,8 +11,10 @@ import { Landing } from './pages/Landing'
 import { Setup } from './pages/Setup'
 import { SignIn } from './pages/SignIn'
 import { Missing } from './pages/Missing'
+import { applyMeta } from './meta'
 import { usePageFocus, usePath } from './router'
 import { Footer, Nav } from './ui/Chrome'
+import { CookieNotice, StickyAction } from './ui/Notice'
 
 export function App() {
   const path = usePath().replace(/(.)\/+$/, '$1')
@@ -24,9 +25,8 @@ export function App() {
   const doc = docAt(path)
   const family = useFamily()
   usePageFocus(path)
-  useEffect(() => {
-    document.title = doc ? `Yore: ${doc.name}` : path === '/design' ? 'Yore: design system' : path === '/' ? 'Yore: their stories, in their voice, for good' : isInterview ? 'Yore: interview' : path === '/app/new' ? 'Yore: start a story' : isFamily ? (family ? 'Yore: your family' : 'Yore: sign in') : storyCode !== null ? (storyCode === 'tom' ? 'Yore: Tom Whelan’s book' : 'Yore: a family book') : chapterId !== null ? `Yore: ${chapterById(chapterId)?.title ?? 'chapter not found'}` : 'Yore: page not found'
-  }, [path, isInterview, isFamily, storyCode, chapterId, doc, family])
+  const signedIn = family !== null
+  useEffect(() => applyMeta(path, signedIn), [path, signedIn])
   if (isInterview) return <InterviewPage path={path} />
   if (path === '/app/new') return <Setup />
   if (isFamily) return family ? <FamilyHome family={family} /> : <SignIn />
@@ -40,6 +40,8 @@ export function App() {
         {path === '/' ? <Landing /> : path === '/design' ? <Design /> : doc ? <DocsPage doc={doc} /> : <Missing />}
       </main>
       <Footer />
+      {path === '/' && <StickyAction />}
+      <CookieNotice />
     </>
   )
 }
