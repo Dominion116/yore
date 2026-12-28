@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Line } from '../content/sample'
+import { pickVoice } from './voice'
 
 const words = (text: string) => text.split(' ').length
 
@@ -39,15 +40,13 @@ export function useNarration(lines: Line[]) {
         done = true
         say(i + 1)
       }
-      const voices = window.speechSynthesis?.getVoices().filter((v) => v.lang.startsWith('en')) ?? []
-      if (!voices.length) {
+      const voice = pickVoice(line.who)
+      if (!voice) {
         timer.current = window.setTimeout(next, words(line.text) * 340 + 600)
         return
       }
-      const british = voices.filter((v) => /en[-_](GB|IE)/.test(v.lang))
-      const pool = british.length > 1 ? british : voices
       const utterance = new SpeechSynthesisUtterance(line.text)
-      utterance.voice = line.who === 'tom' ? (pool.find((v) => /male|george|ryan|daniel|david|mark/i.test(v.name) && !/female/i.test(v.name)) ?? pool[0]) : (pool.find((v) => /female|hazel|susan|sonia|zira|kate/i.test(v.name)) ?? pool[pool.length - 1])
+      utterance.voice = voice
       utterance.rate = line.who === 'tom' ? 0.88 : 0.96
       utterance.pitch = line.who === 'tom' ? 0.8 : 1.05
       utterance.onend = next
