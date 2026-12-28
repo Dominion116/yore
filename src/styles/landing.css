@@ -157,6 +157,7 @@
 .sample-lines [data-past='true'][data-who='tom'] i { background: var(--color-primary); }
 .sample-name { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
 .sample-note { color: #505055; max-width: 38ch; }
+.sample-note .link { color: #0064c8; }
 .sample-play { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; min-width: 104px; min-height: 48px; background: var(--color-inverse); color: var(--color-on-inverse); border-radius: var(--radius-sm); text-transform: uppercase; letter-spacing: 0.06em; }
 @media (min-width: 1024px) {
   .sample { height: 600px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }

@@ -33,13 +33,13 @@ export const docs: Doc[] = [
         'You can read the rest in [Tom’s book](/app/story/tom).',
       ] },
       { id: 'preview', title: 'What works today', blocks: [
-        'Yore is a preview. The screens are finished, and the server behind them is still being built.',
-        { table: { head: ['Part of Yore', 'Today', 'When the server opens'], rows: [
-          ['Setting up a story', 'It works, in one browser.', 'It will work on every device.'],
-          ['Recording answers', 'It works, and the recording stays in the tab.', 'Recordings will be saved for the family.'],
-          ['Follow-up questions', 'They were written in advance.', 'Yore will ask about what was just said.'],
+        'Yore is a preview. You can record real interviews with it, and the chapters are still being built.',
+        { table: { head: ['Part of Yore', 'Today', 'Still to come'], rows: [
+          ['Setting up a story', 'It works on any device with the family passcode.', 'Nothing more is planned for now.'],
+          ['Recording answers', 'Recordings and transcripts are saved for the family.', 'Nothing more is planned for now.'],
+          ['Follow-up questions', 'Yore asks about what was just said and remembers earlier sessions.', 'Nothing more is planned for now.'],
           ['Chapters', 'You can read Tom’s sample book.', 'Yore will write chapters for your family.'],
-          ['Audio', 'Your browser reads it aloud.', 'You will hear the storyteller’s own recordings.'],
+          ['Audiobook', 'You can play each of your family’s recordings.', 'Yore will join the best clips with a narrator.'],
         ] } },
       ] },
     ],
@@ -60,23 +60,23 @@ export const docs: Doc[] = [
       ] },
       { id: 'passcode', title: 'Keep the family passcode', blocks: [
         'Yore makes a passcode of three ordinary words. You can ask for a different set before you create the story. Capital letters and spaces don’t matter when you type it.',
-        'The passcode opens every story in your family, so share it only with people who should read them. There is no way to recover a lost passcode, so write it down.',
+        'The passcode opens every story in your family on any device, so share it only with people who should have it. Yore can’t show it to you again, so write it down.',
+        'If you lose the passcode, or the wrong person learns it, choose “Make a new passcode” on your [family page](/app/family). You need to be signed in to do this, and every other device is then signed out.',
       ] },
       { id: 'link', title: 'Send the interview link', blocks: [
         'The interview link is separate from the passcode. It opens the storyteller’s interview and nothing else.',
-        'Anyone with the link can record an answer, so send it only to the storyteller.',
-        { note: 'In this preview, the link only opens in the browser that made it. Use the same device for the interview until the server opens.' },
+        'Anyone with the link can see the storyteller’s first name and record an answer, so send it only to the storyteller. The same link works for every session.',
       ] },
       { id: 'more', title: 'Add or delete a storyteller', blocks: [
         'Your [family page](/app/family) lists every story. Choose “Add a storyteller” to set up another person with the same passcode.',
-        'Choose “Delete” next to a name to remove that story. Its interview link stops working, and you can’t undo it.',
+        'Choose “Delete” next to a name to remove that story. Its interview link stops working, and you can’t undo it. Copies in Box have to be [deleted by hand](/docs/storage#delete).',
       ] },
     ],
   },
   {
     path: '/docs/interviews', name: 'Record an interview', group: 'Using Yore',
     title: 'An interview is a short conversation.',
-    intro: 'The storyteller hears one question at a time and answers aloud. A session is planned to last between five and ten minutes.',
+    intro: 'The storyteller hears one question at a time and answers aloud. A session has three questions, each with one follow-up, and usually takes a few minutes.',
     sections: [
       { id: 'ready', title: 'Get ready', blocks: [
         { list: [
@@ -92,19 +92,21 @@ export const docs: Doc[] = [
           'Press the button again when you have finished.',
         ] },
         'Yore then asks a follow-up or moves on to something new. An answer can last up to five minutes in a family interview, and up to 90 seconds in [the public trial](/app/try).',
-        'The storyteller can skip any question, or choose “Stop here” to end early. The answers they have already given are kept until the page closes.',
+        'The storyteller can skip any question, or choose “Stop here” to end early. The answers they have already given are saved.',
+        'At the next session, Yore can pick up something from the last one. It spends two sessions on each part of life before it moves on.',
       ] },
       { id: 'problems', title: 'If something goes wrong', blocks: [
         { table: { head: ['What you see', 'What to do'], rows: [
           ['The microphone is blocked.', 'Open the browser’s settings for this site, allow the microphone and try again.'],
           ['No microphone was found.', 'Plug one in, or use a phone instead.'],
           ['The answer was silent.', 'Check that the right microphone is chosen and that it isn’t muted.'],
+          ['Yore couldn’t save the answer.', 'Keep the page open, check the connection and choose “Try again”. The recording is still in the tab.'],
           ['The answer was too short.', 'Press the button once to start and once to stop. You don’t need to hold it down.'],
         ] } },
       ] },
       { id: 'after', title: 'After the interview', blocks: [
-        'The last page plays back each answer and lets you delete them all.',
-        { note: 'In this preview, recordings live only in the open tab. They are gone when you close it, and Yore can’t recover them.' },
+        'The last page plays back each answer and lets the storyteller delete them all. Yore copies the session to Box about ten minutes after it ends, so deleting before then means that no copy is made there.',
+        'The family can hear the recordings and read the transcripts in the storyteller’s book. Yore writes down what it hears and can make mistakes, so trust the recording over the transcript.',
       ] },
     ],
   },
@@ -114,10 +116,10 @@ export const docs: Doc[] = [
     intro: 'A chapter is written in the storyteller’s own words. You can check any paragraph against what they said.',
     sections: [
       { id: 'when', title: 'When a chapter arrives', blocks: [
-        'Yore will write a chapter once the storyteller has talked about one part of life in two sessions. Chapters for your own family need the server, so for now you can explore [the sample book](/app/story/tom).',
+        'Yore will write a chapter once the storyteller has talked about one part of life in two sessions. This part isn’t finished, so for now you can explore [the sample book](/app/story/tom).',
       ] },
       { id: 'sources', title: 'Check the source of a paragraph', blocks: [
-        'Below each paragraph is the session and time it came from. Choose it to read the exact words and hear the clip.',
+        'In the sample book, below each paragraph is the session and time it came from. Choose it to read the exact words and hear the clip.',
         'Yore may tidy a sentence so that it reads well on the page. It will remove any sentence that has no recording behind it.',
       ] },
       { id: 'voice', title: 'Whose voice you hear', blocks: [
@@ -126,81 +128,94 @@ export const docs: Doc[] = [
         { note: 'Tom is fictional, so he has no recordings. Your browser reads his chapters aloud in this preview.' },
       ] },
       { id: 'share', title: 'Share a chapter', blocks: [
-        'Choose “Share this chapter” on a chapter page to copy its link. Anyone with that link can read and hear the chapter, but it doesn’t open the rest of the family’s stories.',
+        'Choose “Share this chapter” on a page of the sample book to copy its link. Chapters for your own family will have links that open one chapter and nothing else.',
       ] },
     ],
   },
   {
     path: '/docs/storage', name: 'What is stored, and where', group: 'Your data',
     title: 'Know what is stored, and where.',
-    intro: 'In this preview, everything you enter stays in your browser. This page also explains what is planned for the server.',
+    intro: 'Yore keeps a family’s recordings on its own server and copies them to Box. This page lists what is kept, who receives it and how to delete it.',
     sections: [
-      { id: 'today', title: 'What is stored today', blocks: [
+      { id: 'today', title: 'What Yore keeps', blocks: [
         { table: { head: ['What', 'Where it is kept', 'How long it lasts'], rows: [
-          ['The storyteller’s first name, birth decade, places, topics to avoid and first part of life', 'Your browser’s storage', 'Until you delete the story or clear this site’s data'],
-          ['The family passcode and interview codes', 'Your browser’s storage', 'Until you clear this site’s data'],
+          ['The storyteller’s first name, birth decade, places, topics to avoid and first part of life', 'Yore’s server', 'Until you delete the story'],
+          ['Recordings and transcripts', 'Yore’s server', 'Until you delete the session or the story'],
+          ['Notes about people and places, and a summary of each session', 'Yore’s server', 'Until you delete the session or the story'],
+          ['Each question with the words of its answer, for remembering', 'Pinecone', 'Until you delete the session or the story'],
+          ['Copies of recordings and transcripts', 'Yore’s Box account', 'Until we delete them by hand'],
+          ['The family passcode', 'Yore’s server, as a one-way code that can’t be read back', 'Until you change it, or until we remove the family'],
+          ['A cookie that keeps you signed in', 'Your browser and Yore’s server', '90 days, or until you sign out'],
           ['A note that you closed the cookie notice', 'Your browser’s storage', 'Until you clear this site’s data'],
-          ['Voice recordings', 'The open tab’s memory', 'Until you delete them or close the tab'],
         ] } },
-        'Yore doesn’t receive any of this, apart from the interview code, which reaches our web host as part of the link when someone opens it. The details in browser storage aren’t encrypted, so anyone who uses the same browser profile could read them.',
+        'The words you say in [the public trial](/app/try) aren’t saved on Yore’s server. The answers to Tom’s sample interview never leave the browser tab.',
+      ] },
+      { id: 'services', title: 'Which services receive it', blocks: [
+        { table: { head: ['Service', 'What it does', 'What it receives'], rows: [
+          ['Fly.io', 'It runs Yore’s server and holds the files on it.', 'Everything the family records'],
+          ['Deepgram', 'It turns speech into text and reads the questions aloud.', 'Recordings, question text, and the storyteller’s first name and places'],
+          ['Anthropic', 'Its model, Claude, writes the questions and the notes.', 'Transcripts and the details you entered, including topics to avoid'],
+          ['Pinecone', 'It finds what was said in earlier sessions.', 'Questions and transcripts'],
+          ['Box', 'It keeps a separate copy of each session.', 'Recordings, transcripts and the storyteller’s first name'],
+        ] } },
+        'The server reaches Deepgram, Anthropic, Pinecone and Box through connectors, so their keys are never stored beside a family’s recordings.',
       ] },
       { id: 'delete', title: 'Delete what is stored', blocks: [
         { list: [
-          'To remove one story, choose “Delete” next to it on your [family page](/app/family).',
-          'To remove a recording, choose “Delete my recordings” at the end of an interview, or close the tab.',
-          'To remove everything, including the passcode, clear the data for this site in your browser’s settings.',
+          'To delete one session, the storyteller chooses “Delete my recordings” on the last page of the interview.',
+          'To delete a whole story, choose “Delete” next to it on your [family page](/app/family).',
         ] },
-        'Signing out doesn’t delete anything. It only closes the family page until someone enters the passcode again.',
-      ] },
-      { id: 'planned', title: 'What is planned for the server', blocks: [
-        'These services aren’t connected yet. We will update this page and the [privacy policy](/privacy) before they are.',
-        { table: { head: ['Service', 'What it will do', 'What it will receive'], rows: [
-          ['Fly.io', 'It will run Yore and hold the working files.', 'Everything the family records'],
-          ['Deepgram', 'It will turn speech into text and read the questions aloud.', 'Recordings and question text'],
-          ['Anthropic', 'Its model, Claude, will write the follow-ups and chapters.', 'Transcripts'],
-          ['Pinecone', 'It will remember people, places and stories between sessions.', 'Passages from the transcripts'],
-          ['Box', 'It will keep the family’s permanent archive.', 'Recordings, transcripts and chapters'],
-        ] } },
+        'Yore deletes its own files and database entries straight away, and asks Pinecone to delete the rest. If Pinecone doesn’t answer, Yore tries again.',
+        'Two kinds of copy can last longer:',
+        { list: [
+          '**Copies in Box** are made about ten minutes after a session ends. Yore can’t delete them itself, so we have to remove them by hand.',
+          '**Checkpoints** are backups of the whole server, which we make before an update. A checkpoint can still hold a story you deleted later, until we delete that checkpoint.',
+        ] },
+        'Signing out doesn’t delete anything. It only closes the family page on that device.',
       ] },
     ],
   },
   {
     path: '/docs/run', name: 'Run Yore yourself', group: 'For developers',
     title: 'Run Yore on your own computer.',
-    intro: 'The interface needs only Node and a browser. You don’t need an account or an API key.',
+    intro: 'You need only Node and a browser. Stand-ins replace the outside services, so you don’t need an account or an API key.',
     sections: [
       { id: 'need', title: 'What you need', blocks: [
-        { list: ['Node 22.12 or later, which includes npm.', 'Git, to download the code.', 'A browser with a microphone, if you want to try the interview.'] },
+        { list: ['Node 22.13 or later, which includes npm.', 'Git, to download the code.', 'A browser with a microphone, if you want to try the interview.'] },
       ] },
       { id: 'install', title: 'Download and start it', blocks: [
-        { code: `git clone ${REPO}.git\ncd yore\nnpm install\nnpm run dev`, name: 'Terminal' },
-        'Vite prints a local address when it is ready. Open that address in your browser.',
+        { code: `git clone ${REPO}.git\ncd yore\nnpm install\ncp .env.example .env\nnpm run build\nnpm start`, name: 'Terminal' },
+        'Open `http://localhost:8080` in your browser. The database and recordings are kept in the `data` folder.',
+        'With `YORE_FAKE=1` in `.env`, every answer gets the same invented transcript and nothing is sent to an outside service. Your browser reads the questions aloud.',
         { note: 'Browsers only allow the microphone on `localhost` or over HTTPS. To test on a phone, use an HTTPS address.' },
       ] },
       { id: 'commands', title: 'Commands', blocks: [
         { table: { head: ['Command', 'What it does'], rows: [
-          ['`npm run dev`', 'It starts a local server that reloads as you edit.'],
+          ['`npm start`', 'It runs the finished build, with the server, on port 8080.'],
+          ['`npm run dev`', 'It serves the interface and reloads as you edit. Keep `npm start` running in another terminal.'],
           ['`npm run typecheck`', 'It checks the types without building anything.'],
-          ['`npm run build`', 'It checks the types, then builds the site into `dist/web`.'],
-          ['`npm run preview`', 'It serves the finished build on your computer.'],
+          ['`npm run build`', 'It checks the types, then builds the site into `dist/web` and the server into `dist/server`.'],
         ] } },
       ] },
       { id: 'host', title: 'Put it online', blocks: [
-        'The build is a set of static files, so any static host can serve `dist/web`. Each page has its own HTML file, and `404.html` covers the rest. The build also writes a `_redirects` file, which Cloudflare Pages uses for private links. Another host needs the same rules.',
+        'Yore runs on a [Sprite](https://sprites.dev) with connectors for Deepgram, Anthropic, Pinecone and Box. Create those in the Fly.io dashboard and allow your Sprite to use them.',
+        { code: 'sh scripts/deploy.sh your-sprite your-organisation', name: 'Terminal' },
+        'The script builds Yore, makes a checkpoint, uploads the build and starts it. It never changes the folder that holds the families’ recordings. A new Sprite’s address is private until you make it public.',
+        { note: 'Set `YORE_DAILY_USD` to choose the most that Claude may cost in 24 hours. The limit is $2 if you leave it out. When it is reached, Yore asks questions that were written in advance.' },
       ] },
     ],
   },
   {
     path: '/docs/architecture', name: 'How it is built', group: 'For developers',
     title: 'See how Yore is built.',
-    intro: 'The interface is a small React app with no component library. The server is designed but not running yet.',
+    intro: 'The interface is a small React app with no component library. One Node server runs the interviews and keeps the recordings.',
     sections: [
       { id: 'interface', title: 'The interface', blocks: [
         'Yore uses React, TypeScript and Vite, with plain CSS. The colours, type and spacing are listed on the [design system page](/design).',
         { table: { head: ['Folder', 'What it holds'], rows: [
           ['`src/pages`', 'One file for each page.'],
           ['`src/interview`', 'The interview screen and the recorder.'],
-          ['`src/family`', 'Sign-in, storage and sharing.'],
+          ['`src/family`', 'Sign-in, setup and sharing.'],
           ['`src/book`', 'The chapter player and the source notes.'],
           ['`src/content`', 'Questions, Tom’s sample book and these docs.'],
           ['`src/art`', 'The illustrations and the reading voices.'],
@@ -210,64 +225,98 @@ export const docs: Doc[] = [
         'Yore records with the browser’s MediaRecorder. The microphone is only open while an answer is being recorded.',
         'Audio is collected every second. If the microphone drops out, the recording keeps what was said up to that point.',
       ] },
-      { id: 'server', title: 'The planned server', blocks: [
-        'The server is designed to run on a [Sprite](https://sprites.dev), which is a small Linux computer from Fly.io with its own disk. It sleeps when nobody is using it and wakes when someone opens a link.',
+      { id: 'server', title: 'The server', blocks: [
+        'The server uses Fastify and SQLite, and its code is in `server`. It runs on a [Sprite](https://sprites.dev), which is a small Linux computer from Fly.io with its own disk. It sleeps when nobody is using it and wakes when someone opens a link.',
         { steps: [
-          'The browser sends each finished answer to the server.',
+          'The browser sends each finished answer to the server, which saves it before doing anything else.',
           'Deepgram turns the answer into text, with a time for every word.',
-          'Claude picks out people, places and stories, and Pinecone stores them.',
-          'Claude writes the next question from what was just said.',
-          'After two sessions on one part of life, Claude writes a chapter and names the source of every paragraph.',
-          'The server cuts the clips, joins them with narration and files everything in Box.',
+          'Pinecone finds related answers from earlier sessions.',
+          'Claude writes a follow-up from what was just said, and Deepgram reads it aloud.',
+          'When the session ends, Claude notes the people and places in it and plans the next questions. A note is dropped if its quote isn’t in the transcript.',
+          'The server saves the answers to Pinecone and copies the session to Box.',
         ] },
-        'The outside services will be reached through Sprites connectors, so no API key has to be stored on the server.',
+        'Work that can wait is saved as a job in the database. If a service fails or the Sprite goes to sleep, the job is tried again later.',
+        'The outside services are reached through Sprites connectors, so no API key is stored on the server. Chapters and the audiobook aren’t built yet.',
       ] },
     ],
   },
   {
     path: '/privacy', name: 'Privacy policy', group: 'Policies', updated: UPDATED,
     title: 'This is our privacy policy.',
-    intro: 'Yore is a preview, and your family’s stories stay in your browser. This policy covers the version that is live today.',
+    intro: 'Yore records people talking about their lives, so please read this before you start. It explains what we keep, who receives it and how to delete it.',
     sections: [
       { id: 'short', title: 'The short version', blocks: [
         { list: [
-          'We don’t receive the names, places, passcodes or recordings you put into this preview.',
-          'We don’t use cookies, advertising or analytics.',
+          'We keep the recordings, transcripts and details that a family gives us, so that Yore can run the interviews and show the family its book.',
+          'Five companies help us do that, and each one receives part of it.',
+          'You can delete a story at any time. Copies in Box and in server backups take longer to remove.',
+          'We use one cookie, which keeps you signed in. We don’t use advertising or analytics.',
           'We don’t sell personal information.',
-          'We will change this policy before Yore starts sending stories to a server.',
         ] },
       ] },
-      { id: 'browser', title: 'What stays in your browser', blocks: [
-        'When you start a story, your browser stores the storyteller’s first name, birth decade, places, topics to avoid and first part of life. It also stores your family passcode and interview codes, and it remembers if you close the cookie notice. None of it is sent to us, with one exception. An interview code is part of the link, so our web host receives it when someone opens that link.',
-        'When someone answers a question, the recording stays in the memory of that browser tab. It is never uploaded, and it is gone when the tab closes.',
-        'The details in browser storage aren’t encrypted. If you share a computer, someone using the same browser profile could read them.',
+      { id: 'collect', title: 'What we collect', blocks: [
+        '**From the organiser,** we collect the storyteller’s first name, birth decade, places they have lived, topics to avoid and the first part of life to talk about. We don’t ask for an email address or a surname.',
+        '**From the storyteller,** we collect a recording of each answer. Yore turns it into a transcript, and then makes notes about the people and places mentioned, with a short summary. Life stories can include sensitive subjects, such as health, religion or family matters.',
+        '**For signing in,** we keep the family passcode only as a one-way code, so we can’t read it or recover it.',
+        '**To prevent misuse,** we count requests from each internet address. The address is stored only as a scrambled code. Each count stops applying within an hour, and is cleared when someone next uses Yore.',
+        '**To control costs,** we record how much of each paid service a session used and when. This record doesn’t include names or anything that was said, and it stays after a story is deleted.',
+      ] },
+      { id: 'use', title: 'How we use it', blocks: [
+        'We use this information to ask the questions, remember earlier sessions, show the family its book, keep a copy and fix problems. We don’t use it for anything else.',
+        'The people who run Yore could open the files on the server and in Box. We will do that only to fix a problem, to delete something or because the law requires it.',
+      ] },
+      { id: 'trial', title: 'If you only try an interview', blocks: [
+        'In [the public trial](/app/try), your first answer goes to Deepgram and its transcript goes to Anthropic, so that Yore can ask about it. The follow-up question goes to Deepgram to be read aloud. Your second answer isn’t passed to another company.',
+        'We don’t save the recordings or the transcript. You can play your answers back until you close the page.',
+        'The sample interview with Tom is different. Its recordings never leave your browser tab.',
       ] },
       { id: 'others', title: 'What other companies receive', blocks: [
-        '**Cloudflare** hosts this website. Like any web host, it receives your IP address, your browser type and the address of each page you open. The address of an interview page includes its code. Cloudflare uses this information to deliver the site and protect it, as its [privacy policy](https://www.cloudflare.com/privacypolicy/) explains.',
-        '**Your browser’s maker** may be involved when Yore reads aloud. Yore uses the voices built into your browser, and some browsers send the text to their own speech service. That text is a question or part of Tom’s sample book. It is never your recording.',
+        { table: { head: ['Company', 'What it receives', 'Why'], rows: [
+          ['[Fly.io](https://fly.io/legal/privacy-policy/)', 'Everything stored on our server, and visitors’ internet addresses', 'It runs the server.'],
+          ['[Deepgram](https://deepgram.com/privacy)', 'Recordings, question text, and the storyteller’s first name and places', 'It turns speech into text and reads questions aloud.'],
+          ['[Anthropic](https://www.anthropic.com/legal/privacy)', 'Transcripts, summaries and the details the organiser entered', 'Its model, Claude, writes the questions and notes.'],
+          ['[Pinecone](https://www.pinecone.io/privacy/)', 'Questions and transcripts', 'It finds what was said in earlier sessions.'],
+          ['[Box](https://www.box.com/legal/privacypolicy)', 'Recordings, transcripts and the storyteller’s first name', 'It keeps a separate copy.'],
+        ] } },
+        'We ask Deepgram, in every request, not to use the audio or text to improve its models. Each company may keep what it receives for a time under its own terms, and may process it in another country, including the United States.',
+        '**Your browser’s maker** may also be involved. Your browser reads Tom’s book aloud, and it reads a question if Yore’s own voice isn’t available. Some browsers send that text to their own speech service. They don’t send your recording.',
         'If you use “Send the link”, the app you choose receives that link.',
+      ] },
+      { id: 'cookies', title: 'Cookies and browser storage', blocks: [
+        'Yore sets one cookie, called `yore`, when you sign in or create a story. It keeps you signed in for 90 days and is removed when you sign out. We don’t ask for consent because signing in can’t work without it.',
+        'Your browser also remembers that you closed the cookie notice. If you open the sample family, it remembers that until you close the tab.',
       ] },
       { id: 'microphone', title: 'How the microphone is used', blocks: [
         'Yore asks for the microphone when you begin an answer. It listens only while you are recording and stops when you finish, skip or leave. You can take the permission back in your browser’s settings.',
+        'If you skip or stop while you are recording, Yore still saves what you had said. You can delete it on the last page.',
       ] },
-      { id: 'choices', title: 'Your choices', blocks: [
+      { id: 'keep', title: 'How long we keep it, and how to delete it', blocks: [
+        'We keep a story until someone deletes it. The storyteller can delete a session on the last page of the interview, and anyone with the family passcode can delete a whole story from the [family page](/app/family).',
+        'Our server then deletes its files and entries straight away, and asks Pinecone to do the same. Two kinds of copy can remain:',
         { list: [
-          'You can delete a story from your [family page](/app/family).',
-          'You can delete your recordings at the end of an interview.',
-          'You can remove everything by clearing this site’s data in your browser.',
+          '**Box:** we copy each session there about ten minutes after it ends. If you delete the session before then, no copy is made. After that, we have to delete the copy by hand.',
+          '**Checkpoints:** these are backups of the whole server. One that was made before you deleted a story still holds it, until we delete the checkpoint.',
         ] },
-        'Depending on where you live, the law may let you ask an organisation for a copy of your information, or ask it to correct or delete it. We hold no copy of your stories, so in this preview you do those things yourself in your browser.',
+        'Yore is a hackathon preview and may close. If it does, we will delete the stories we hold.',
+      ] },
+      { id: 'safety', title: 'How we protect it', blocks: [
+        'Connections to Yore are encrypted, and each family can open only its own stories. The keys to outside services aren’t kept on the server. Yore limits how often anyone can guess a passcode.',
+        'The recordings aren’t end-to-end encrypted, and no service is perfectly secure. Please don’t record bank details, passwords or anything else that could cause harm if it were seen.',
+      ] },
+      { id: 'choices', title: 'Your choices and rights', blocks: [
+        'You can skip any question, list topics to avoid, stop at any time and delete what was recorded. If you change your mind about sharing the passcode, you can change it, which signs out every other device.',
+        'Depending on where you live, the law may let you ask for a copy of your information, or ask us to correct it, delete it or stop using it. The storyteller has these rights as well as the organiser. You can also complain to your local data protection authority.',
       ] },
       { id: 'storytellers', title: 'Other people and children', blocks: [
+        'The organiser must make sure that the storyteller knows about this policy and agrees to be recorded.',
         'A life story mentions other people. Please think about their privacy before you share a recording or a link.',
         'An adult should set up the story. If the storyteller is under 18, a parent or guardian should agree first and stay involved.',
       ] },
-      { id: 'later', title: 'What will change with the server', blocks: [
-        'Later, Yore will store recordings, transcripts and chapters so that a family can use them on any device. It is planned to use Fly.io, Deepgram, Anthropic, Pinecone and Box to do that. The page on [what is stored, and where](/docs/storage) lists what each one will receive.',
-        'We will update this policy and its date before that happens. Nothing already in your browser will be uploaded without asking you.',
+      { id: 'changes', title: 'Changes to this policy', blocks: [
+        'We will update this page and its date before we change how Yore uses your information.',
       ] },
-      { id: 'contact', title: 'Ask a question', blocks: [
-        `You can ask about this policy on [the project’s GitHub page](${REPO}/issues). Questions there are public, so please leave out names, links, passcodes and anything else that is private.`,
+      { id: 'contact', title: 'Ask a question or make a request', blocks: [
+        `You can reach us on [the project’s GitHub page](${REPO}/issues). Messages there are public, so say only what kind of help you need. Please leave out names, links, passcodes and anything else that is private, and we will agree a private way to talk.`,
       ] },
     ],
   },
@@ -282,17 +331,23 @@ export const docs: Doc[] = [
       ] },
       { id: 'preview', title: 'Yore is a preview', blocks: [
         'Yore is free, unfinished and being built for a hackathon. Parts of it may change, break or disappear without notice.',
-        { note: 'Please don’t use this preview as the only place you keep something precious. Recordings are lost when the tab closes, and stories are lost when the browser’s data is cleared.' },
+        { note: 'Please don’t use this preview as the only place you keep something precious. We take care of what you record, but we can’t promise that it will never be lost.' },
       ] },
       { id: 'permission', title: 'Ask before you record', blocks: [
         'Record someone only if they know about it and agree to it. The law on recording differs from place to place, and you are responsible for following the law that applies to you.',
+        'Before the first interview, tell the storyteller that Yore uses AI and other companies to understand the recording. The [privacy policy](/privacy) names them.',
         'Respect a storyteller who wants to skip a question, stop or have something deleted.',
       ] },
       { id: 'yours', title: 'Your stories belong to you', blocks: [
-        'You and your storyteller keep all the rights you have in what you record and write. We claim no ownership of it, and in this preview we never receive it.',
+        'You and your storyteller keep all the rights you have in what you record and write. We claim no ownership of it.',
+        'You allow us to store, copy and process it, and to pass it to the companies named in the [privacy policy](/privacy), only so that Yore can work for your family. That permission ends when the material is deleted.',
+      ] },
+      { id: 'mistakes', title: 'Yore can make mistakes', blocks: [
+        'AI writes Yore’s transcripts, questions and notes, so a name, a date or a meaning may be wrong. Check anything important against the recording.',
+        'Yore asks Claude to keep away from the topics you list, but it can’t promise that a question will never touch on one. The storyteller can always skip it.',
       ] },
       { id: 'care', title: 'Look after your links and passcode', blocks: [
-        'Anyone with your family passcode can open your family’s stories in the browser where they were made. Anyone who can open an interview link can record an answer. Share them with care, because you decide who has them.',
+        'Anyone with your family passcode can open, play and delete your family’s stories. Anyone who can open an interview link can record an answer. Share them with care, because you decide who has them.',
       ] },
       { id: 'rules', title: 'What you must not do', blocks: [
         'You must not use Yore to:',
@@ -313,7 +368,7 @@ export const docs: Doc[] = [
       ] },
       { id: 'changes', title: 'Changes and endings', blocks: [
         'We may update these terms as Yore grows, and the date at the top will change when we do. If you keep using Yore after that, the new terms apply.',
-        'You can stop using Yore at any time. We may also close the preview.',
+        'You can stop using Yore at any time. We may also close the preview, or remove a story that breaks these terms.',
       ] },
       { id: 'contact', title: 'Ask a question', blocks: [
         `You can ask about these terms on [the project’s GitHub page](${REPO}/issues). Questions there are public, so please leave out anything private.`,

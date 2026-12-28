@@ -7,7 +7,7 @@ type Info = { id: LifePeriod; name: string; about: string; steps: Step[] }
 const ask = (...pairs: [question: string, followUp: string][]): Step[] =>
   pairs.flatMap(([question, followUp]) => [{ kind: 'question' as const, text: question }, { kind: 'followUp' as const, text: followUp }])
 
-/** The parts of a life a story can begin with, each with a prepared first session for Phase 1. */
+/** The parts of a life, each with questions written in advance. They open the first session. */
 export const lifePeriods: Info[] = [
   {
     id: 'childhood', name: 'Childhood', about: 'The house, the street and the people who lived there.',

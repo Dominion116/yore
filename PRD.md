@@ -66,7 +66,7 @@ Yore works for anyone's story: a grandparent, a parent, or yourself.
   - `/app/story/:code`: the storyteller's book, with its chapters, recordings, and people and places. A new book explains when its first chapter will arrive. The sample book opens without signing in.
   - `/app/book/:id`: a chapter page with text and audio, shareable with family members by link.
 - **`/docs`:** a three-column guide to how it works, what is stored and where, and how to run it, with search.
-- **`/privacy` and `/terms`:** the privacy policy and the terms of service, in the same reader. Both describe the live version, so they must be updated before the server receives any family's data.
+- **`/privacy` and `/terms`:** the privacy policy and the terms of service, in the same reader. Both describe the version with the server. Update them before Yore changes what it stores or who receives it.
 - **Page details:** `src/meta.ts` holds every title and description. The build writes them into each page's HTML, with the 404 page, `robots.txt` and `sitemap.xml`. When the site moves to the Sprite, change `SITE_URL` there, and make the server follow the rules in `_redirects` and return `404.html` with a 404 status.
 
 ## 4. Scope
@@ -77,7 +77,7 @@ Yore works for anyone's story: a grandparent, a parent, or yourself.
    - Yore asks a question aloud (Deepgram `/v1/speak`) and shows it in large text
    - the storyteller answers by voice, and the clip goes to Deepgram (`/v1/listen`, pre-recorded) when they press "done"
    - Yore asks one follow-up based on the answer, then the next question
-   - 4 to 6 questions per session
+   - 3 questions per session, each with one follow-up
    - "skip" and "stop" are always visible
 3. **Memory.** After each answer, Yore stores the passage and extracts people, places, dates and stories, saved as records in a Pinecone index. The next session's opening question is chosen from unexplored threads, with a follow-up that refers to something said before.
 4. **Chapter writing.** After a life period has two or more sessions, Yore writes a chapter:
@@ -92,7 +92,7 @@ Yore works for anyone's story: a grandparent, a parent, or yourself.
 7. **Family page.** Chapters, the audiobook player, transcripts, and a people-and-places list.
 8. **Demo.**
    - A sample book from a **fictional storyteller** with two finished chapters. Their voice is made with text-to-speech, and it's labelled "fictional demo storyteller" everywhere.
-   - A **Try an interview** flow that asks the visitor one question about their own childhood, then a follow-up based on what they said. The visitor's recording is deleted after an hour. A sleeping Sprite can't run a timer, so expired recordings are also cleared every time the service starts and before each demo request.
+   - A **Try an interview** flow that asks the visitor one question about their own childhood, then a follow-up based on what they said. The visitor's recording and transcript are never written to the disk.
    - **Demo limits**, because the demo needs no sign-in and spends real credits: answers of up to 90 seconds, three tries per visitor per hour, and a daily cap for everyone. When a limit is reached, the visitor is shown the sample book instead.
 
 ### Should have, if time allows
@@ -126,18 +126,18 @@ The sample book on the family page uses the fictional storyteller, clearly label
 
 ## 6. Tech stack
 
-The interface (Phase 1) is built **on the local PC**, because it needs no connectors. From Phase 2 on, development happens **on the Sprite itself**, which has Claude Code preinstalled. The connectors only work there.
+The interface (Phase 1) is built **on the local PC**, because it needs no connectors. The server is also written on the local PC, where `YORE_FAKE=1` replaces the connectors with stand-ins. It is then deployed to the Sprite, because the connectors only work there.
 
 | Part | Choice |
 |---|---|
-| Runtime | One Sprite running a Node 22 service registered as `http` on port 8080 (`sprite-env service register http --port 8080 --protocol http -- node dist/server.js`). The service restarts on every wake |
-| Server | Fastify `^5.12.8`, `@fastify/static` `^11.0.0`, `@fastify/multipart` `^10.1.10`, zod `^4.6.7`. TypeScript `^5.9.3`, tsx `^4.23.15` in development. ffmpeg installed on the Sprite for cutting and joining audio |
-| Front end | React `^19.3.1`, Vite `^8.3.6`, `@vitejs/plugin-react` `^6.2.1`, plain CSS. Audio recorded with the browser's MediaRecorder |
+| Runtime | One Sprite running a Node 22 service registered as `http` on port 8080 (`scripts/deploy.sh` does this and starts `dist/server/index.js`). The service restarts on every wake |
+| Server | Fastify `^5.12.8`, zod `^4.6.7`, `@anthropic-ai/sdk` `^1.25.0` and Node's own SQLite. TypeScript `^5.9.3`, bundled by Vite into one file, so the Sprite installs nothing. ffmpeg installed on the Sprite for cutting and joining audio |
+| Front end | React `^19.3.1`, Vite `^8.4.6`, `@vitejs/plugin-react` `^6.2.1`, plain CSS. Audio recorded with the browser's MediaRecorder |
 | Storage | SQLite on the Sprite's disk for families, storytellers, sessions and chapters. Working audio files on the disk; the permanent archive in Box |
-| Connectors | **Deepgram** (`/v1/listen` speech to text; `/v1/speak` for questions and narration). **Pinecone** (a records index with integrated embedding for story memory; send `X-Pinecone-Api-Version: 2026-10` for document operations). **Box** (OAuth; the family archive). **Anthropic** (Claude for follow-up questions, extraction and chapter writing; `claude-sonnet-5-6` for speed in sessions, `claude-opus-5-6` for chapters) |
+| Connectors | **Deepgram** (`/v1/listen` speech to text; `/v1/speak` for questions and narration). **Pinecone** (a records index with integrated embedding for story memory; send `X-Pinecone-Api-Version: 2025-10`). **Box** (OAuth; the family archive). **Anthropic** (Claude for follow-up questions, extraction and chapter writing; `claude-sonnet-5-6` for speed in sessions, `claude-opus-5-6` for chapters) |
 | URL | The Sprite URL set to public. The app handles its own sign-in (a family passcode); demo routes need none |
 
-Connectors are called from the server at `http://sprite.internal/v1/gateway/<provider>/<connection_id>/<upstream path>`, with no API key and no Authorization header. Connection IDs are found at start-up with `sprite-env connectors find <provider>`. Each connection's access policy allows only this Sprite, by name.
+Connectors are called from the server at `http://sprite.internal/v1/gateway/<provider>/<connection_id>/<upstream path>`, with no API key and no Authorization header. Connection IDs are found from the gateway's `/list` address. Each connection's access policy allows only this Sprite, by name.
 
 **Limits to respect:**
 - Deepgram: bodies up to 32 MB, a 120 s timeout, no real-time streaming. Answers are uploaded as clips when the storyteller presses "done".
@@ -148,7 +148,7 @@ Connectors are called from the server at `http://sprite.internal/v1/gateway/<pro
 - **The family's archive in one place, with no keys on it.** Recordings and working files live on one Sprite's disk. Deepgram, Pinecone, Box and Claude are reached through connectors, so no API key exists on the machine that holds a family's voices.
 - **A real computer for audio work.** Cutting clips and building an audiobook needs ffmpeg and a filesystem. A Sprite is a full Linux machine with a persistent disk, not a function with a time limit.
 - **Sleeps between sessions.** A family records a session a week. The Sprite sleeps when idle and wakes when someone opens the session link or the family page.
-- **Checkpoints before risky changes.** Take a checkpoint before each deploy or chapter rebuild (`sprite-env checkpoints create --comment "before rebuild"`) and restore if anything goes wrong. The family's archive is never at risk from an update.
+- **Checkpoints before risky changes.** Take a checkpoint before each deploy or chapter rebuild (`sprite-env checkpoints create --comment "before rebuild"`) and restore if anything goes wrong. The family's archive is never at risk from an update. A checkpoint also keeps stories that were deleted after it was made, so old checkpoints must be deleted by hand.
 
 ## 8. Plan (one phase at a time; stop and report after each)
 

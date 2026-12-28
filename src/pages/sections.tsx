@@ -218,7 +218,7 @@ export function Keeps() {
       <h2 id="keeps-title" className="display-md">The family keeps<br /> all of it.</h2>
       <div className="keeps">
         <div className="keep">
-          <h3 className="title-sm">Everything is filed in your own Box folder.</h3>
+          <h3 className="title-sm">Every storyteller has a folder in Box.</h3>
           <div className="keep-visual">
             <div className="keep-folders" role="group" aria-label="Folders in Tom’s archive">
               {folders.map((f) => <button key={f.id} type="button" className="caption" aria-pressed={f.id === folder.id} onClick={() => setFolder(f)}><Icon name="folder" size={18} />{f.id}</button>)}
@@ -250,8 +250,8 @@ export function Keeps() {
 
 const promises = [
   ['The voice is always real.', 'Yore never clones a voice. You hear the storyteller’s own recordings, with a narrator in between.'],
-  ['The pages are private.', 'There is no public feed. Only people with your family’s link can listen.'],
-  ['The archive belongs to you.', 'Recordings, transcripts and chapters are saved to your Box folder, so they outlast this app.'],
+  ['The pages are private.', 'There is no public feed. Only people with your family’s passcode can open its book.'],
+  ['The stories belong to you.', 'We claim no ownership of what your family records, and you can delete a story from your family page.'],
   ['Some subjects can stay closed.', 'You can list topics to avoid, and the storyteller can skip a question or stop at any time.'],
 ]
 

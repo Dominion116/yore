@@ -109,7 +109,7 @@ export function ShareLink({ code, name }: { code: string; name: string }) {
     <div className="share">
       <CopyRow label={`${name}’s interview link`} value={url} copyLabel="Copy the link" />
       {canShare && <div><Button size="lg" icon="link" onClick={share}>Send the link</Button></div>}
-      <p className="body-sm subtle">{code === 'tom' ? 'This is the sample storyteller’s link, and it opens anywhere.' : 'In this preview, the link only opens in this browser. It will work on any device once Yore’s server is running.'}</p>
+      <p className="body-sm subtle">{code === 'tom' ? 'This is the sample storyteller’s link, and it opens anywhere.' : 'The link works on any phone or computer, and it opens every session, not just the first.'}</p>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-/* Sample interviews for Phase 1. Phase 3 replaces the prepared follow-ups with ones based on the answer. */
+/* The question a visitor is asked, and Tom's sample session. */
 
 export type Step = { kind: 'question' | 'followUp'; text: string }
 export type Script = {
@@ -21,8 +21,8 @@ export const tryScript: Script = {
   title: 'May Yore ask you about your childhood?',
   intro: 'You will hear two short questions. It takes about two minutes, and you can stop whenever you like.',
   notes: [
-    'Your recording stays in this browser tab. It is gone when you close the page.',
-    'Yore can’t understand your answer in this preview, so the second question was written in advance.',
+    'Yore listens to your first answer so that it can ask about it, and doesn’t keep the recording.',
+    'You can play your answers back until you close this page.',
   ],
   limit: 90,
   steps: pair('What could you see from your bedroom window when you were small?', 'Who else would have known that view?'),
@@ -45,5 +45,3 @@ export const tomScript: Script = {
     ...pair('When did Liverpool start to feel like home?', 'What did you still miss about Cobh?'),
   ],
 }
-
-export const sessionScripts: Record<string, Script> = { tom: tomScript }

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { hush, say } from '../art/voice'
-import type { Script } from '../content/interviews'
+import { codeOf, explain } from '../api'
+import { hush, say, warmUp } from '../art/voice'
 import { Icon } from '../ui/Icon'
 import { Button, ButtonLink, Choice, Dialog } from '../ui/kit'
+import type { Driver, Next, Turn } from './drivers'
 import { useRecorder, type Clip, type Trouble } from './useRecorder'
 import { toRing, VoiceRings } from './VoiceRings'
 
-type Phase = 'intro' | 'question' | 'thinking' | 'ended'
+type Phase = 'intro' | 'starting' | 'question' | 'thinking' | 'stuck' | 'ended'
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`
 
@@ -33,52 +34,82 @@ export function InterviewShell({ progress, action, children }: { progress?: stri
   )
 }
 
-export function Interview({ script, uploadFails = false }: { script: Script; uploadFails?: boolean }) {
-  const { steps, limit } = script
+export function Interview({ driver }: { driver: Driver }) {
+  const { limit, questions } = driver
   const [phase, setPhase] = useState<Phase>('intro')
-  const [at, setAt] = useState(0)
+  const [turns, setTurns] = useState<Turn[]>([])
+  const [clips, setClips] = useState<Record<number, Clip>>({})
   const [aloud, setAloud] = useState(true)
-  const [clips, setClips] = useState<(Clip | null)[]>(() => steps.map(() => null))
+  const [problem, setProblem] = useState<string | null>(null)
   const { status, seconds, trouble, levels, start, finish, clearTrouble } = useRecorder()
   const busy = useRef(false)
   const kept = useRef<Clip[]>([])
+  const retry = useRef<() => void>(() => {})
+  const gone = useRef(false)
 
   const recording = status === 'recording'
-  const step = steps[at]
-  const questions = steps.filter((s) => s.kind === 'question').length
-  const questionNumber = steps.slice(0, at + 1).filter((s) => s.kind === 'question').length
-  const rings = useMemo(() => clips.map((c) => c && toRing(c.levels)), [clips])
-  const hasClips = clips.some(Boolean)
+  const turn = turns[turns.length - 1]
+  // Every question can have a follow-up, so there is a ring for each of them.
+  const rings = useMemo(() => Array.from({ length: questions * 2 }, (_, i) => (clips[i] ? toRing(clips[i].levels) : null)), [clips, questions])
+  const atRisk = recording || phase === 'stuck' || (driver.kept === 'tab' && Object.keys(clips).length > 0)
 
-  useEffect(() => () => { hush(); kept.current.forEach((c) => URL.revokeObjectURL(c.url)) }, [])
-
-  // The recordings only live in this tab, so ask before it closes.
   useEffect(() => {
-    if (!hasClips && !recording) return
+    gone.current = false
+    return () => { gone.current = true; hush(); kept.current.forEach((c) => URL.revokeObjectURL(c.url)) }
+  }, [])
+
+  // Ask before closing a tab that holds the only copy of something.
+  useEffect(() => {
+    if (!atRisk) return
     const warn = (e: BeforeUnloadEvent) => e.preventDefault()
     addEventListener('beforeunload', warn)
     return () => removeEventListener('beforeunload', warn)
-  }, [hasClips, recording])
+  }, [atRisk])
 
-  const show = (index: number) => {
+  const show = (next: Next) => {
     clearTrouble()
-    if (index >= steps.length) {
+    if (!next) {
       hush()
       setPhase('ended')
+      void driver.end().catch(() => {})
       return
     }
-    setAt(index)
+    setTurns((all) => [...all, next])
     setPhase('question')
-    if (aloud) say(steps[index].text)
+    if (aloud) say(next.text, next.audio)
   }
 
-  useEffect(() => {
-    if (phase !== 'thinking') return
-    const timer = setTimeout(() => show(at + 1), 1800)
-    return () => clearTimeout(timer)
-    // `show` only reads values that can't change while Yore is thinking.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, at])
+  /** Waits for the next question. If Yore can't be reached, nothing is lost and the same step can be tried again. */
+  const go = async (work: () => Promise<Next>) => {
+    setPhase('thinking')
+    setProblem(null)
+    try {
+      const next = await work()
+      if (!gone.current) show(next)
+    } catch (error) {
+      if (gone.current) return
+      retry.current = () => void go(work)
+      setProblem(codeOf(error) === 'unknown-session' || codeOf(error) === 'session-ended' ? 'ended' : explain(error))
+      setPhase('stuck')
+    }
+  }
+
+  const begin = async () => {
+    warmUp()
+    setPhase('starting')
+    setProblem(null)
+    try {
+      const first = await driver.begin()
+      if (!gone.current) show(first)
+    } catch (error) {
+      if (gone.current) return
+      const code = codeOf(error)
+      setProblem(code === 'visit-limit' ? 'You have used your three tries for this hour. You can still hear a finished chapter.'
+        : code === 'enough-today' ? 'That is plenty for one day. Come back tomorrow, and Yore will carry on from here.'
+        : explain(error))
+      setPhase('intro')
+    }
+  }
 
   /** Saves the current answer, if there is one, then moves on. Skipping or stopping never loses a recording. */
   const leave = async (how: 'done' | 'skip' | 'stop') => {
@@ -89,16 +120,14 @@ export function Interview({ script, uploadFails = false }: { script: Script; upl
     busy.current = false
     if (clip) {
       kept.current.push(clip)
-      setClips((all) => all.map((c, i) => (i === at ? clip : c)))
+      setClips((all) => ({ ...all, [turn.n]: clip }))
+      return go(async () => {
+        const next = await driver.answer(turn, clip.blob, how === 'done' ? 'done' : 'move')
+        return how === 'stop' ? null : next
+      })
     }
-    if (how === 'stop') {
-      clearTrouble()
-      setPhase('ended')
-    } else if (how === 'done') {
-      if (!clip) return
-      if (step.kind === 'question') setPhase('thinking')
-      else show(at + 1)
-    } else show(step.kind === 'question' ? at + 2 : at + 1)
+    if (how === 'stop') show(null)
+    else if (how === 'skip') void go(() => driver.skip(turn))
   }
 
   const timeUp = recording && seconds >= limit
@@ -117,21 +146,26 @@ export function Interview({ script, uploadFails = false }: { script: Script; upl
     }
   }
 
-  const remove = () => {
+  const clear = () => {
     kept.current.forEach((c) => URL.revokeObjectURL(c.url))
     kept.current = []
-    setClips(steps.map(() => null))
+    setClips({})
   }
 
-  if (phase === 'intro') {
+  if (phase === 'intro' || phase === 'starting') {
+    const starting = phase === 'starting'
     return (
       <InterviewShell action={<ButtonLink href="/" variant="ghost" size="lg">Leave</ButtonLink>}>
         <main id="main" tabIndex={-1} className="iv-intro">
-          <h1 className="display-lg">{script.title}</h1>
-          <p className="body-lg">{script.intro}</p>
+          <h1 className="display-lg">{driver.title}</h1>
+          <p className="body-lg">{driver.intro}</p>
+          {problem && <p className="iv-status" role="alert" data-trouble="true">{problem}</p>}
           <Choice type="switch" label="Read the questions aloud" checked={aloud} onChange={(e) => setAloud(e.target.checked)} />
-          <div><Button variant="inverse" size="xl" onClick={() => show(0)}>Begin the interview</Button></div>
-          <ul className="iv-notes body-sm subtle">{script.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+          <div className="setup-actions">
+            <Button variant="inverse" size="xl" disabled={starting} onClick={() => void begin()}>{starting ? 'Yore is getting ready…' : 'Begin the interview'}</Button>
+            {problem && driver.isVisit && <ButtonLink href="/app/book/harbour" size="xl">Hear a finished chapter</ButtonLink>}
+          </div>
+          <ul className="iv-notes body-sm subtle">{driver.notes.map((n) => <li key={n}>{n}</li>)}</ul>
         </main>
       </InterviewShell>
     )
@@ -140,53 +174,60 @@ export function Interview({ script, uploadFails = false }: { script: Script; upl
   if (phase === 'ended') {
     return (
       <Ending
-        script={script}
-        clips={clips}
-        uploadFails={uploadFails}
-        onRemove={remove}
-        onAgain={() => { remove(); setAt(0); setPhase('intro') }}
-        onResume={clips[at] || at >= steps.length ? undefined : () => show(at)}
+        driver={driver}
+        answers={turns.flatMap((t) => (clips[t.n] ? [{ clip: clips[t.n], text: t.text }] : []))}
+        onRemove={async () => { const result = await driver.remove(); clear(); return result }}
+        onAgain={() => { clear(); setTurns([]); setPhase('intro') }}
       />
     )
   }
 
   const thinking = phase === 'thinking'
+  const stuck = phase === 'stuck'
+  const lost = stuck && problem === 'ended'
   const left = limit - seconds
   return (
     <InterviewShell
-      progress={questions > 1 ? `Question ${questionNumber} of ${questions}` : undefined}
-      action={<Button size="lg" icon="stop" onClick={() => void leave('stop')}>Stop here</Button>}
+      progress={questions > 1 ? `Question ${turn.number} of ${questions}` : undefined}
+      action={!stuck && <Button size="lg" icon="stop" disabled={thinking} onClick={() => void leave('stop')}>Stop here</Button>}
     >
       <main id="main" tabIndex={-1} className="iv-main">
         <div className="iv-question" aria-live="polite">
-          {thinking
-            ? <h1 className="display-md iv-thinking">Yore is thinking…</h1>
+          {thinking ? <h1 className="display-md iv-thinking">Yore is thinking…</h1>
+            : stuck ? <h1 className="display-md">{lost ? 'This session has ended.' : clips[turn.n] ? 'Your answer hasn’t reached Yore yet.' : 'Yore has lost the connection.'}</h1>
             : (
               <>
-                {step.kind === 'followUp' && <p className="body-sm subtle">Yore has a follow-up.</p>}
-                <h1 key={at} className="display-md">{step.text}</h1>
+                {turn.kind === 'followUp' && <p className="body-sm subtle">Yore has a follow-up.</p>}
+                <h1 key={turn.n} className="display-md">{turn.text}</h1>
               </>
             )}
         </div>
         <div className="iv-stage">
-          <VoiceRings rings={rings} at={at} recording={recording} live={levels} />
-          <button type="button" className="iv-record" data-recording={recording} aria-disabled={thinking || status === 'asking'} onClick={press}>
+          <VoiceRings rings={rings} at={turn.n} recording={recording} live={levels} />
+          <button type="button" className="iv-record" data-recording={recording} aria-disabled={thinking || stuck || status === 'asking'} onClick={press}>
             <Icon name={recording ? 'check' : 'mic'} size={36} />
             <span>{recording ? 'I’ve finished' : 'Start talking'}</span>
           </button>
         </div>
         <div className="iv-foot">
-          <p className="iv-status" role="status" data-trouble={trouble !== null}>
-            {trouble ? troubles[trouble]
-              : thinking ? 'Your answer has been kept.'
+          <p className="iv-status" role="status" data-trouble={trouble !== null || stuck}>
+            {stuck ? (lost ? 'It was left open for too long. You can listen back to today’s answers on the next page.' : `${problem}${clips[turn.n] ? ' Your recording is still in this tab, so keep it open.' : ''}`)
+              : trouble ? troubles[trouble]
+              : thinking ? (clips[turn.n] ? 'Yore is listening to your answer. This takes a few seconds.' : 'The next question is on its way.')
               : status === 'asking' ? 'Your browser may ask to use the microphone. Please allow it.'
               : recording ? (left <= 15 ? 'There are a few seconds left.' : 'Yore is listening. Take as long as you need.')
               : 'Press the button when you are ready to talk.'}
           </p>
           <p className="iv-clock mono" aria-hidden={!recording}>{recording ? clock(seconds) : ''}</p>
           <div className="iv-actions">
-            <Button size="xl" variant="ghost" disabled={thinking || recording} onClick={() => say(step.text)}>Hear it again</Button>
-            <Button size="xl" disabled={thinking} onClick={() => void leave('skip')}>{recording ? 'Move on' : 'Skip this one'}</Button>
+            {stuck
+              ? <Button size="xl" variant="inverse" icon={lost ? undefined : 'retry'} onClick={() => (lost ? setPhase('ended') : retry.current())}>{lost ? 'Continue' : 'Try again'}</Button>
+              : (
+                <>
+                  <Button size="xl" variant="ghost" disabled={thinking || recording} onClick={() => say(turn.text, turn.audio)}>Hear it again</Button>
+                  <Button size="xl" disabled={thinking} onClick={() => void leave('skip')}>{recording ? 'Move on' : 'Skip this one'}</Button>
+                </>
+              )}
           </div>
         </div>
       </main>
@@ -194,18 +235,31 @@ export function Interview({ script, uploadFails = false }: { script: Script; upl
   )
 }
 
-function Ending({ script, clips, uploadFails, onRemove, onAgain, onResume }: { script: Script; clips: (Clip | null)[]; uploadFails: boolean; onRemove: () => void; onAgain: () => void; onResume?: () => void }) {
+function Ending({ driver, answers, onRemove, onAgain }: { driver: Driver; answers: { clip: Clip; text: string }[]; onRemove: () => Promise<{ archived: boolean }>; onAgain: () => void }) {
   const [asking, setAsking] = useState<'delete' | 'again' | null>(null)
-  const [removed, setRemoved] = useState(false)
-  const [failed, setFailed] = useState(uploadFails)
+  const [removed, setRemoved] = useState<{ archived: boolean } | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [failed, setFailed] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus(), [])
-  const answers = clips.flatMap((clip, i) => (clip ? [{ clip, text: script.steps[i].text }] : []))
+  const withFamily = driver.kept === 'family'
+  const remove = async () => {
+    setAsking(null)
+    setDeleting(true)
+    setFailed(null)
+    try {
+      setRemoved(await onRemove())
+      heading.current?.focus()
+    } catch (error) {
+      setFailed(`Your recordings haven’t been deleted. ${explain(error)}`)
+    }
+    setDeleting(false)
+  }
   const total = answers.reduce((sum, a) => sum + a.clip.seconds, 0)
 
   const title = removed ? 'Your recordings are deleted.' : answers.length ? 'Thank you for telling that story.' : 'Nothing was recorded this time.'
   const text = removed
-    ? 'Nothing you said has been kept.'
+    ? (removed.archived ? 'Yore has deleted its copies. Some had already gone to Box, and we have to delete those by hand.' : 'Nothing you said has been kept.')
     : answers.length
       ? `You talked for ${total < 60 ? `${Math.max(1, Math.round(total))} seconds` : `${Math.round(total / 60)} ${Math.round(total / 60) === 1 ? 'minute' : 'minutes'}`}. You can listen back before you go.`
       : 'That is fine. You can begin again whenever it suits you.'
@@ -217,26 +271,20 @@ function Ending({ script, clips, uploadFails, onRemove, onAgain, onResume }: { s
           <h1 ref={heading} tabIndex={-1} className="display-lg">{title}</h1>
           <p className="body-lg">{text}</p>
         </div>
-        {failed && answers.length > 0 && (
-          <div className="iv-alert body-sm" role="alert">
-            <p>Your answers didn’t upload. They are still in this tab, so keep it open and try again.</p>
-            <Button size="lg" icon="retry" onClick={() => setFailed(false)}>Try again</Button>
-          </div>
-        )}
+        {failed && <div className="iv-alert body-sm" role="alert"><p>{failed}</p></div>}
         {answers.length > 0 && <ul className="iv-clips">{answers.map((a) => <ClipRow key={a.clip.url} {...a} />)}</ul>}
         <div className="iv-end-actions">
-          {onResume && !removed && <Button size="xl" onClick={onResume}>Go back to the question</Button>}
-          {script.id === 'try' || !answers.length
+          {driver.isVisit || !answers.length
             ? <ButtonLink href="/app/book/harbour" variant="inverse" size="xl">Hear a finished chapter</ButtonLink>
             : null}
-          <Button size="xl" onClick={() => (answers.length ? setAsking('again') : onAgain())}>Begin again</Button>
-          {answers.length > 0 && <Button size="xl" variant="ghost" onClick={() => setAsking('delete')}>Delete my recordings</Button>}
+          <Button size="xl" onClick={() => (answers.length && !withFamily ? setAsking('again') : onAgain())}>{withFamily && answers.length ? 'Record another session' : 'Begin again'}</Button>
+          {answers.length > 0 && <Button size="xl" variant="ghost" disabled={deleting} onClick={() => setAsking('delete')}>{deleting ? 'Yore is deleting them…' : 'Delete my recordings'}</Button>}
         </div>
-        {answers.length > 0 && <p className="body-sm subtle">Your recordings are only in this tab. They are deleted when you leave or close this page.</p>}
-        <Dialog open={asking !== null} onClose={() => setAsking(null)} title={asking === 'again' ? 'Do you want to begin again?' : 'Do you want to delete your recordings?'} description="This deletes every answer on this page. You can’t undo it.">
+        {answers.length > 0 && <p className="body-sm subtle">{withFamily ? 'Your recordings are saved for your family. If you would rather they weren’t, delete them within ten minutes, before copies go to Box.' : 'Your recordings are only in this tab. They are deleted when you leave or close this page.'}</p>}
+        <Dialog open={asking !== null} onClose={() => setAsking(null)} title={asking === 'again' ? 'Do you want to begin again?' : 'Do you want to delete your recordings?'} description={withFamily ? 'This deletes today’s recordings and everything Yore learned from them. You can’t undo it.' : 'This deletes every answer on this page. You can’t undo it.'}>
           <div className="dialog-actions">
             <Button size="lg" onClick={() => setAsking(null)}>Keep my recordings</Button>
-            <Button size="lg" variant="danger" onClick={() => { setAsking(null); if (asking === 'again') return onAgain(); setRemoved(true); onRemove(); heading.current?.focus() }}>{asking === 'again' ? 'Delete them and begin again' : 'Delete my recordings'}</Button>
+            <Button size="lg" variant="danger" onClick={() => { if (asking !== 'again') return void remove(); setAsking(null); onAgain() }}>{asking === 'again' ? 'Delete them and begin again' : 'Delete my recordings'}</Button>
           </div>
         </Dialog>
       </main>

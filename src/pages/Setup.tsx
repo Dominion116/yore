@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { codeOf, explain } from '../api'
 import { BookCover } from '../art/BookCover'
 import { lifePeriod, lifePeriods, type LifePeriod } from '../content/periods'
 import { AppShell, CopyRow, ListField, ShareLink, withDraft } from '../family/parts'
-import { addStory, makePasscode, possessive, sampleFamily, useFamily, type Story } from '../family/store'
+import { addStory, makePasscode, possessive, sampleFamily, useAccount, type Story } from '../family/store'
 import { Button, ButtonLink, Field } from '../ui/kit'
 
 const decades = Array.from({ length: 10 }, (_, i) => 1920 + i * 10)
 const LAST = 3
 
 export function Setup() {
-  const family = useFamily()
+  const { family } = useAccount()
   const joins = family !== null && family !== sampleFamily
   const [step, setStep] = useState(0)
   const [name, setName] = useState('')
@@ -22,6 +23,8 @@ export function Setup() {
   const [passcode, setPasscode] = useState(makePasscode)
   const [errors, setErrors] = useState<{ name?: string; born?: string; period?: string }>({})
   const [made, setMade] = useState<{ story: Story; passcode: string | null } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const form = useRef<HTMLFormElement>(null)
   const moved = useRef(false)
@@ -51,8 +54,9 @@ export function Setup() {
   const cleanName = name.trim().replace(/\s+/g, ' ')
   const they = cleanName || 'they'
 
-  const next = (e: FormEvent) => {
+  const next = async (e: FormEvent) => {
     e.preventDefault()
+    if (saving) return
     const found: typeof errors = {}
     if (step === 0) {
       if (!cleanName) found.name = 'Enter a first name, so Yore knows what to call them.'
@@ -74,7 +78,18 @@ export function Setup() {
       return
     }
     if (born === null || !period) return
-    setMade({ story: addStory({ name: cleanName, born, places, avoid, period }, passcode), passcode: joins ? null : passcode })
+    setSaving(true)
+    setProblem(null)
+    try {
+      const story = await addStory({ name: cleanName, born, places, avoid, period }, joins ? null : passcode)
+      setMade({ story, passcode: joins ? null : passcode })
+    } catch (error) {
+      if (codeOf(error) === 'choose-other-words') setPasscode(makePasscode())
+      setProblem(codeOf(error) === 'choose-other-words' ? 'Those three words can’t be used, so Yore has chosen others. Check them, then create the story again.'
+        : codeOf(error) === 'family-full' ? 'A family can have 20 storytellers. Delete one to make room.'
+        : explain(error))
+    }
+    setSaving(false)
   }
 
   if (made) {
@@ -91,7 +106,7 @@ export function Setup() {
             {made.passcode && (
               <div className="setup-passcode">
                 <CopyRow label="Your family passcode" value={made.passcode} copyLabel="Copy the passcode" />
-                <p className="body-sm subtle">Write this down and share it with the family. It opens the stories, and it is not the same as the interview link.</p>
+                <p className="body-sm subtle">Write this down now, because Yore can’t show it again. It opens the stories, and it is not the same as the interview link.</p>
               </div>
             )}
             <div className="setup-actions">
@@ -123,7 +138,7 @@ export function Setup() {
   return (
     <AppShell action={<ButtonLink href={family ? '/app/family' : '/'} variant="ghost" size="lg">Leave</ButtonLink>}>
       <div className="setup">
-        <form ref={form} className="setup-form" onSubmit={next} noValidate>
+        <form ref={form} className="setup-form" onSubmit={(e) => void next(e)} noValidate>
           <div className="setup-progress">
             <p className="body-sm subtle numeric">Step {step + 1} of {LAST + 1}</p>
             <div aria-hidden="true"><i style={{ scale: `${(step + 1) / (LAST + 1)} 1` }} /></div>
@@ -191,8 +206,9 @@ export function Setup() {
             </>
           )}
 
+          {problem && step === LAST && <p className="iv-alert body-sm" role="alert">{problem}</p>}
           <div className="setup-actions">
-            <Button type="submit" variant="inverse" size="xl">{step === LAST ? 'Create the story' : 'Continue'}</Button>
+            <Button type="submit" variant="inverse" size="xl" disabled={saving}>{saving ? 'Creating the story…' : step === LAST ? 'Create the story' : 'Continue'}</Button>
             {step > 0 && <Button size="xl" variant="ghost" onClick={() => history.back()}>Go back</Button>}
           </div>
         </form>
