@@ -4,6 +4,7 @@ import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { lifePeriods, type LifePeriod } from '../src/content/periods'
 import { words } from '../src/content/words'
+import { chapterById, chapterCards, chapterFile, readChapter, retryChapter, type ChapterRow } from './chapters'
 import { all, allow, makeId, one, run, seal, together, type SessionRow, type StoryRow, type TurnRow } from './db'
 import { answer, answerVisit, begin, beginVisit, end, endVisit, extensionFor, folderOf, invitation, isVisit, Problem, questionAudio, removeSession, removeStory, skip } from './interviews'
 import { runJobs, typeOf } from './jobs'
@@ -179,7 +180,7 @@ app.get<{ Params: { code: string } }>('/api/stories/:code', async (request) => {
       number: s.number, period: s.period, summary: s.summary, on: s.created,
       answers: all<TurnRow>('SELECT * FROM turns WHERE session_id = ? AND clip IS NOT NULL ORDER BY n', s.id).map((t) => ({ id: t.id, asked: t.text, said: t.transcript, seconds: t.seconds })),
     })),
-    people: gather('people'), places: gather('places'),
+    people: gather('people'), places: gather('places'), chapters: chapterCards(story.id),
   }
 })
 
@@ -188,8 +189,12 @@ app.get<{ Params: { id: string } }>('/api/recordings/:id', async (request, reply
   const row = one<{ clip: string; id: string; story_id: string }>('SELECT t.clip, s.id, s.story_id FROM turns t JOIN sessions s ON s.id = t.session_id JOIN stories y ON y.id = s.story_id WHERE t.id = ? AND t.clip IS NOT NULL AND y.family_id = ?', request.params.id, familyId)
   const file = row && join(folderOf(row), row.clip)
   if (!file || !existsSync(file)) throw new Problem(404, 'unknown-recording')
+  return sendSound(request, reply, file)
+})
+
+function sendSound(request: FastifyRequest, reply: FastifyReply, file: string) {
   const { size } = statSync(file)
-  reply.type(typeOf(row.clip)).header('accept-ranges', 'bytes')
+  reply.type(typeOf(file)).header('accept-ranges', 'bytes')
   // Safari only plays sound that it can ask for in parts.
   const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? '')
   if (!range || (!range[1] && !range[2])) return reply.header('content-length', size).send(createReadStream(file))
@@ -197,6 +202,37 @@ app.get<{ Params: { id: string } }>('/api/recordings/:id', async (request, reply
   const to = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
   if (from > to) return reply.code(416).header('content-range', `bytes */${size}`).send()
   return reply.code(206).header('content-range', `bytes ${from}-${to}/${size}`).header('content-length', to - from + 1).send(createReadStream(file, { start: from, end: to }))
+}
+
+// ---- Chapters. The address of a chapter is its key, so a family can share one without sharing the rest.
+
+type ToChapter = { Params: { id: string } }
+function needChapter(request: FastifyRequest, id: string): ChapterRow {
+  limit(request, 'open-chapter', 600, HOUR, 20_000)
+  const chapter = chapterById(id)
+  if (!chapter) throw new Problem(404, 'unknown-chapter')
+  return chapter
+}
+/** The story's own link, if the reader belongs to the family. */
+const storyFor = (request: FastifyRequest, chapter: ChapterRow) => one<{ code: string }>('SELECT code FROM stories WHERE id = ? AND family_id = ?', chapter.story_id, familyOf(request) ?? '')?.code ?? null
+
+app.get<ToChapter>('/api/chapters/:id', async (request) => {
+  const chapter = needChapter(request, request.params.id)
+  return { ...readChapter(chapter), story: storyFor(request, chapter) }
+})
+app.post<ToChapter>('/api/chapters/:id/retry', async (request) => {
+  const chapter = needChapter(request, request.params.id)
+  if (!storyFor(request, chapter)) throw new Problem(401, 'signed-out')
+  limit(request, 'retry-chapter', 5, HOUR)
+  retryChapter(chapter)
+  return {}
+})
+app.get<ToChapter & { Params: { file: string } }>('/api/chapters/:id/:file', async (request, reply) => {
+  const chapter = needChapter(request, request.params.id)
+  const { file } = request.params
+  const path = /^(chapter|clip-\d{1,3})\.mp3$/.test(file) && chapter.sound === 'ready' && chapterFile(chapter, file)
+  if (!path || !existsSync(path)) throw new Problem(404, 'unknown-recording')
+  return sendSound(request, reply, path)
 })
 
 // ---- Interviews

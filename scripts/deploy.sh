@@ -10,13 +10,24 @@ FLY="$(command -v fly || command -v flyctl || echo "$HOME/.fly/bin/flyctl")"
 npm run build
 "$FLY" sprites checkpoint create -o "$ORG" -s "$SPRITE" --comment "before deploy $(git rev-parse --short HEAD)"
 
-tar -czf - -C dist server web | "$FLY" sprites exec -o "$ORG" -s "$SPRITE" --stdin --no-port-forward -- sh -c '
+# A dropped connection must never leave half a version behind, so the file is checked after it arrives.
+tar -czf dist/yore.tgz -C dist server web
+SUM="$(sha256sum dist/yore.tgz | cut -c1-64)"
+TRY=1
+until "$FLY" sprites file push -o "$ORG" -s "$SPRITE" dist/yore.tgz /tmp/yore.tgz >/dev/null &&
+  "$FLY" sprites exec -o "$ORG" -s "$SPRITE" --timeout 60s --no-port-forward -- sha256sum /tmp/yore.tgz | grep -q "$SUM"; do
+  if [ "$TRY" -ge 5 ]; then echo "The upload failed, so the old version is still running." >&2; exit 1; fi
+  TRY=$((TRY + 1))
+  sleep 10
+done
+
+"$FLY" sprites exec -o "$ORG" -s "$SPRITE" --timeout 90s --no-port-forward -- sh -c '
   set -eu
   mkdir -p ~/yore ~/yore-data
   chmod 700 ~/yore-data
   rm -rf ~/yore/next
   mkdir ~/yore/next
-  tar -xzf - -C ~/yore/next
+  tar -xzf /tmp/yore.tgz -C ~/yore/next
   test -f ~/yore/next/server/index.js
   rm -rf ~/yore/previous
   if [ -d ~/yore/current ]; then mv ~/yore/current ~/yore/previous; fi

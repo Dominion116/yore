@@ -38,6 +38,7 @@ export function loadSite(folder: string) {
     if (path.startsWith('/app/session/')) return pages.get('/shell-session')
     if (path === '/app/story/tom') return pages.get('/shell-sample') ?? pages.get(path)
     if (path.startsWith('/app/story/')) return pages.get('/shell-story')
+    if (path.startsWith('/app/book/')) return pages.get(path) ?? pages.get('/shell-chapter')
     return path === '/404' ? undefined : pages.get(path)
   }
 

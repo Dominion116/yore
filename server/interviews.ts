@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { tryScript } from '../src/content/interviews'
 import type { LifePeriod } from '../src/content/periods'
 import { all, DATA, makeId, one, run, seal, together, type SessionRow, type StoryRow, type TurnRow } from './db'
+import { dropChapters, planChapters } from './chapters'
 import { addJob, waitForNotes } from './jobs'
 import { complete, followUp, periodFor, prepared, type Exchange, type Person, type Planned } from './questions'
 import { listen, recall, speak } from './services'
@@ -31,8 +32,9 @@ export const extensionFor = (type: string) => EXTENSIONS.find(([part]) => type.i
 const speaking = new Map<string, Promise<Buffer>>()
 
 /** Yore's voice. Questions written in advance are shared, and a storyteller's own questions stay in their folder. */
-async function speech(text: string, folder: string, sessionId: string | null): Promise<Buffer> {
-  const file = join(folder, `${seal('speech', text).slice(0, 24)}.mp3`)
+export const speechFile = (text: string, folder: string) => join(folder, `${seal('speech', text).slice(0, 24)}.mp3`)
+export async function speech(text: string, folder: string, sessionId: string | null): Promise<Buffer> {
+  const file = speechFile(text, folder)
   const waiting = speaking.get(file)
   if (waiting) return waiting
   const work = (async () => {
@@ -197,7 +199,10 @@ export async function removeSession(id: string): Promise<{ archived: boolean }> 
     addJob('forget', null, 0, { space: session.story_id, ids })
   })
   await rm(folderOf(session), { recursive: true, force: true })
-  return { archived: session.archived === 1 }
+  // A chapter repeats what was said, so it goes too. It is written again if enough is left.
+  const chapters = await dropChapters(session.story_id, session.number)
+  planChapters(session.story_id)
+  return { archived: session.archived === 1 || chapters.archived }
 }
 
 export async function removeStory(story: StoryRow) {

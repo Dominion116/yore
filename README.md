@@ -22,15 +22,15 @@ Yore is a life-story agent. It interviews one person about their life in short v
 We are building it for Fly.io's Hack-mas 2026.
 
 > [!IMPORTANT]
-> Yore is a preview. Interviews, memory and the archive work, and chapters and the audiobook are still being built. The site at yorebook.pages.dev is an earlier version without the server. [What works today](#what-works-today) has the details.
+> Yore is a preview. Interviews, chapters and audiobooks work, but it is new and unfinished. The site at yorebook.pages.dev is an earlier version without the server. [What works today](#what-works-today) has the details.
 
 ## Features
 
 - **Voice interviews.** The storyteller hears one question at a time and answers aloud. Yore asks a follow-up about what they just said, and they can skip a question or stop at any point.
 - **Memory between sessions.** Yore notes the people and places in each session, and can open the next one with something the storyteller said before.
 - **Simple setup.** An organiser adds a storyteller in four steps, then gets an interview link and a three-word family passcode.
-- **Chapters with sources.** In the sample book, every paragraph links to the words it was written from. Family chapters will work the same way.
-- **A real voice.** Yore will never clone a voice. The audiobook is designed around the storyteller's own recordings.
+- **Chapters with sources.** Yore writes a chapter after two sessions about one part of life. Every paragraph links to the words it was written from, and sentences that fail a check against the recordings are removed.
+- **A real voice.** Yore will never clone a voice. The audiobook joins the storyteller's own clips with a narrator.
 - **A sample book.** You can explore the story of [Tom Whelan](https://yorebook.pages.dev/app/story/tom), a fictional storyteller, without signing in.
 
 <div align="center">
@@ -39,7 +39,7 @@ We are building it for Fly.io's Hack-mas 2026.
 
 ## Get started
 
-You need [Node.js](https://nodejs.org) 22.13 or later. You don't need any accounts or API keys, because stand-ins replace the outside services on your computer.
+You need [Node.js](https://nodejs.org) 22.13 or later. You don't need any accounts or API keys, because stand-ins replace the outside services on your computer. Install [ffmpeg](https://ffmpeg.org/download.html) as well if you want to make audiobooks.
 
 ```bash
 git clone https://github.com/Dominion116/yore.git
@@ -99,8 +99,9 @@ The script builds Yore, makes a checkpoint, uploads the build and starts it. It 
 | Spoken questions, recordings and transcripts | Working |
 | Follow-ups, and questions that remember earlier sessions | Working |
 | Copies in Box | Working |
-| Chapters for each family | Not built yet. You can read the sample book |
-| An audiobook made from the storyteller's clips | Not built yet. The browser reads the sample book aloud |
+| Chapters with checked sources, and links to share them | Working |
+| An audiobook made from the storyteller's clips | Working |
+| A recorded voice for the sample book | Not made yet. The browser reads it aloud |
 
 > [!WARNING]
 > Yore is unfinished, so please don't make it the only place you keep something precious.
@@ -119,21 +120,22 @@ flowchart LR
   B --> F[Claude notes people and places after the session]
   F --> G[Pinecone remembers the answers]
   B --> H[Box keeps a copy]
-  F -.-> I[Claude writes a chapter with sources]
-  I -.-> J[ffmpeg joins clips and narration]
+  F --> I[Claude writes a chapter after two sessions]
+  I --> K[Checks remove anything that wasn't said]
+  K --> J[ffmpeg joins clips and narration]
+  J --> H
 ```
-
-Dotted lines show the parts that aren't built yet.
 
 - **Recordings are saved first.** An answer is written to the disk before any outside service hears it. If a service fails, Yore tries again later.
 - **Notes are checked.** Yore drops a person or place if the quote behind it isn't in the transcript.
+- **Chapters are checked twice.** Code drops any paragraph whose quotes aren't in the transcripts. Claude then checks each numbered sentence, and code removes the ones it can't support.
 - **Costs are limited.** Yore records what Claude costs and stops calling it at the daily limit. It then asks questions that were written in advance.
 
 ### Why a Sprite?
 
 | What Yore needs | What a Sprite offers |
 |---|---|
-| A way to cut and join audio for the planned audiobook | A full Linux machine that can run ffmpeg |
+| A way to cut and join audio | A full Linux machine that can run ffmpeg |
 | Somewhere to keep recordings between sessions | A disk that persists |
 | Long quiet spells between weekly interviews | Sleep when idle, and waking when a link is opened |
 | No API keys beside a family's recordings | Connectors that hold the keys outside the machine |
@@ -155,6 +157,7 @@ server/
 ├── index.ts       Addresses, sign-in and limits
 ├── interviews.ts  Sessions, answers and deletion
 ├── questions.ts   Prompts for the questions and notes
+├── chapters.ts    Writing, checking and audiobooks
 ├── services.ts    Deepgram, Claude, Pinecone and Box
 ├── jobs.ts        Work that can wait or be tried again
 ├── db.ts          The SQLite database
@@ -167,7 +170,7 @@ There is no component library, CSS framework or router package. The interface us
 
 ## Privacy
 
-Yore stores recordings of people's lives, so please read [what is stored, and where](src/content/docs.ts) before you run it for a family. Two kinds of copy outlast a deleted story: Yore can't delete files from Box, and a Sprite checkpoint keeps everything that was on the disk when it was made. Whoever runs Yore has to delete those by hand.
+Yore stores recordings of people's lives, so please read [what is stored, and where](src/content/docs.ts) before you run it for a family. Two kinds of copy outlast a deleted story: Yore can't delete files from Box, and a Sprite checkpoint keeps everything that was on the disk when it was made. Whoever runs Yore has to delete those by hand. A chapter link opens that chapter for anyone who has it.
 
 ## Learn more
 

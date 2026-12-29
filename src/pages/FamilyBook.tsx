@@ -1,15 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import { BookCover } from '../art/BookCover'
+import { PeriodScene } from '../book/parts'
+import { Play } from '../book/Play'
 import { lifePeriod, type LifePeriod } from '../content/periods'
 import { ShareLink } from '../family/parts'
 import { minutes, possessive, type Story } from '../family/store'
-import { Icon } from '../ui/Icon'
+import { Link } from '../router'
 import { Accordion, Button, ButtonLink, Tabs } from '../ui/kit'
 
 type Answer = { id: string; asked: string; said: string | null; seconds: number | null }
 type Found = { name: string; about: string; quote: string; said: { turn: string; session: number }[] }
+type ChapterCard = { id: string; number: number; status: 'writing' | 'ready' | 'failed'; period: LifePeriod; title: string | null; teaser: string | null; sessions: number[]; seconds: number | null }
 type Recorded = {
+  chapters: ChapterCard[]
   sessions: { number: number; period: LifePeriod; summary: string | null; on: number; answers: Answer[] }[]
   people: Found[]
   places: Found[]
@@ -24,9 +28,17 @@ export function FamilyBook({ story }: { story: Story }) {
     api<Recorded>(`/stories/${story.code}`).then(setRecorded).catch(() => setFailed(true))
   }, [story.code])
   useEffect(load, [load])
+  // Looks again while a chapter is being written.
+  const writing = recorded?.chapters.some((c) => c.status === 'writing') ?? false
+  useEffect(() => {
+    if (!writing) return
+    const timer = setInterval(() => { api<Recorded>(`/stories/${story.code}`).then(setRecorded).catch(() => {}) }, 6000)
+    return () => clearInterval(timer)
+  }, [writing, story.code])
 
   const count = recorded?.sessions.length ?? story.sessions
-  const next = count < 2 ? `Yore writes a chapter once ${story.name} has talked about a part of life in two sessions.` : 'There is enough here for a first chapter.'
+  const ready = recorded?.chapters.filter((c) => c.status === 'ready') ?? []
+  const next = ready.length ? `Yore has written ${ready.length === 1 ? 'one chapter' : `${ready.length} chapters`} so far.` : writing ? 'Yore is writing a chapter now.' : `Yore writes a chapter once ${story.name} has talked about a part of life in two sessions.`
   return (
     <div className="book">
       <div className="book-head">
@@ -36,8 +48,9 @@ export function FamilyBook({ story }: { story: Story }) {
           <p className="body-lg">{count ? `${story.name} has recorded ${minutes(story.seconds)} in ${count} ${count === 1 ? 'session' : 'sessions'}. ${next}` : `${next} The first session is about ${lifePeriod(story.period).name.toLowerCase()}.`}</p>
           <ShareLink code={story.code} name={story.name} />
           <div className="setup-actions">
-            <ButtonLink href={`/app/session/${story.code}`} variant="inverse" size="xl">Open the {count ? 'next ' : ''}interview</ButtonLink>
-            <ButtonLink href="/app/story/tom" size="xl">See a finished book</ButtonLink>
+            {ready.length > 0 && <ButtonLink href={`/app/book/${ready[ready.length - 1].id}`} variant="inverse" size="xl" icon="book">Open the latest chapter</ButtonLink>}
+            <ButtonLink href={`/app/session/${story.code}`} variant={ready.length ? 'secondary' : 'inverse'} size="xl">Open the {count ? 'next ' : ''}interview</ButtonLink>
+            {!ready.length && <ButtonLink href="/app/story/tom" size="xl">See a finished book</ButtonLink>}
           </div>
         </div>
       </div>
@@ -56,8 +69,8 @@ export function FamilyBook({ story }: { story: Story }) {
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 
 function Contents({ story, recorded }: { story: Story; recorded: Recorded }) {
-  const { sessions, people, places } = recorded
-  const [view, setView] = useState('recordings')
+  const { chapters, sessions, people, places } = recorded
+  const [view, setView] = useState(chapters.length ? 'chapters' : 'recordings')
   const [open, setOpen] = useState(String(sessions[sessions.length - 1].number))
   const [marked, setMarked] = useState<string>()
 
@@ -93,8 +106,11 @@ function Contents({ story, recorded }: { story: Story; recorded: Recorded }) {
 
   return (
     <div className="book-body">
-      <Tabs label={`Parts of ${possessive(story.name)} book`} items={[{ id: 'recordings', name: 'Recordings' }, { id: 'people', name: 'People and places' }]} value={view} onChange={setView} panel="book-panel" />
+      <Tabs label={`Parts of ${possessive(story.name)} book`} items={[{ id: 'chapters', name: 'Chapters' }, { id: 'recordings', name: 'Recordings' }, { id: 'people', name: 'People and places' }]} value={view} onChange={setView} panel="book-panel" />
       <div id="book-panel" role="tabpanel" aria-labelledby={`book-panel-${view}`} tabIndex={-1}>
+        {view === 'chapters' && (chapters.length
+          ? <ul className="chapters">{chapters.map((c) => <li key={c.id}><Card chapter={c} name={story.name} /></li>)}</ul>
+          : <p className="subtle">The first chapter will appear here once {story.name} has talked about one part of life in two sessions.</p>)}
         {view === 'recordings' && (
           <div className="recordings">
             <p className="subtle">Yore writes down what it hears, so a name may be spelled wrongly. The recording is always right.</p>
@@ -115,7 +131,7 @@ function Contents({ story, recorded }: { story: Story; recorded: Recorded }) {
                             {a.said === null ? <p className="subtle">Yore hasn’t written this down yet. You can still listen to it.</p>
                               : a.said ? <p className="said-words">“{a.said}”</p>
                               : <p className="subtle">Yore couldn’t make out any words in this one.</p>}
-                            <Play id={a.id} seconds={a.seconds} asked={a.asked} />
+                            <Play src={`/api/recordings/${a.id}`} seconds={a.seconds} label={`the answer to: ${a.asked}`} />
                           </div>
                         </li>
                       ))}
@@ -136,25 +152,21 @@ function Contents({ story, recorded }: { story: Story; recorded: Recorded }) {
   )
 }
 
-function Play({ id, seconds, asked }: { id: string; seconds: number | null; asked: string }) {
-  const audio = useRef<HTMLAudioElement>(null)
-  const [playing, setPlaying] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const toggle = () => {
-    const el = audio.current!
-    if (!el.paused) return el.pause()
-    document.querySelectorAll('audio').forEach((other) => other !== el && other.pause())
-    setFailed(false)
-    void el.play().catch((error: DOMException) => { if (error.name !== 'AbortError') setFailed(true) })
-  }
+export const inSessions = (sessions: number[]) => {
+  const list = new Intl.ListFormat('en-GB').format(sessions.map(String))
+  return `${sessions.length === 1 ? 'session' : 'sessions'} ${list}`
+}
+
+function Card({ chapter: c, name }: { chapter: ChapterCard; name: string }) {
   return (
-    <>
-      <button type="button" className="said-play mono" aria-label={`${playing ? 'Pause' : 'Play'} the answer to: ${asked}`} onClick={toggle}>
-        <Icon name={playing ? 'pause' : 'play'} />
-        <span className="numeric">{seconds === null ? 'Listen' : `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`}</span>
-      </button>
-      {failed && <p className="caption field-error" role="alert">This recording didn’t play. Please try again.</p>}
-      <audio ref={audio} src={`/api/recordings/${id}`} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
-    </>
+    <Link href={`/app/book/${c.id}`} className="chapter-card">
+      <PeriodScene period={c.period} />
+      <span className="chapter-words">
+        <span className="body-sm subtle">Chapter {c.number}</span>
+        <span className="headline">{c.title ?? lifePeriod(c.period).name}</span>
+        <span>{c.status === 'writing' ? 'Yore is writing this chapter. It usually takes a minute or two.' : c.status === 'failed' ? 'Yore couldn’t finish this chapter. Open it to try again.' : c.teaser || `${name} talks about ${lifePeriod(c.period).name.toLowerCase()}.`}</span>
+        {c.status === 'ready' && <span className="body-sm subtle">Yore wrote this from {inSessions(c.sessions)}.</span>}
+      </span>
+    </Link>
   )
 }
