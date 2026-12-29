@@ -30,6 +30,7 @@ We are building it for Fly.io's Hack-mas 2026.
 - **Memory between sessions.** Yore notes the people and places in each session, and can open the next one with something the storyteller said before.
 - **Simple setup.** An organiser adds a storyteller in four steps, then gets an interview link and a three-word family passcode.
 - **Chapters with sources.** Yore writes a chapter after two sessions about one part of life. Every paragraph links to the words it was written from, and sentences that fail a check against the recordings are removed.
+- **Corrections.** The family can correct a misheard name once, and Yore fixes it in the transcripts, notes, chapters and later sessions.
 - **A real voice.** Yore will never clone a voice. The audiobook joins the storyteller's own clips with a narrator.
 - **A sample book.** You can explore the story of [Tom Whelan](https://yorebook.pages.dev/app/story/tom), a fictional storyteller, without signing in.
 
@@ -158,6 +159,7 @@ server/
 ├── interviews.ts  Sessions, answers and deletion
 ├── questions.ts   Prompts for the questions and notes
 ├── chapters.ts    Writing, checking and audiobooks
+├── spellings.ts   Corrected names
 ├── services.ts    Deepgram, Claude, Pinecone and Box
 ├── jobs.ts        Work that can wait or be tried again
 ├── db.ts          The SQLite database

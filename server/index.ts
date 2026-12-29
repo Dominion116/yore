@@ -4,11 +4,12 @@ import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { lifePeriods, type LifePeriod } from '../src/content/periods'
 import { words } from '../src/content/words'
-import { chapterById, chapterCards, chapterFile, readChapter, retryChapter, type ChapterRow } from './chapters'
+import { chapterById, chapterCards, chapterFile, readChapter, retryChapter, rewriteChapter, type ChapterRow } from './chapters'
 import { all, allow, makeId, one, run, seal, together, type SessionRow, type StoryRow, type TurnRow } from './db'
 import { answer, answerVisit, begin, beginVisit, end, endVisit, extensionFor, folderOf, invitation, isVisit, Problem, questionAudio, removeSession, removeStory, skip } from './interviews'
 import { runJobs, typeOf } from './jobs'
 import { FAKE } from './services'
+import { correctSpelling, spellingsFor } from './spellings'
 import { loadSite } from './site'
 
 const HOUR = 3_600_000
@@ -180,8 +181,23 @@ app.get<{ Params: { code: string } }>('/api/stories/:code', async (request) => {
       number: s.number, period: s.period, summary: s.summary, on: s.created,
       answers: all<TurnRow>('SELECT * FROM turns WHERE session_id = ? AND clip IS NOT NULL ORDER BY n', s.id).map((t) => ({ id: t.id, asked: t.text, said: t.transcript, seconds: t.seconds })),
     })),
-    people: gather('people'), places: gather('places'), chapters: chapterCards(story.id),
+    people: gather('people'), places: gather('places'), chapters: chapterCards(story.id), spellings: spellingsFor(story.id),
   }
+})
+
+/** Corrects a name that Yore misheard, everywhere in the story. */
+const spelled = z.string().trim().min(1).max(60).regex(/[\p{L}\p{N}]/u).regex(/^[^<>\p{C}]+$/u)
+app.post<{ Params: { code: string } }>('/api/stories/:code/spellings', async (request) => {
+  const story = needStory(request, request.params.code)
+  const { heard, correct } = z.object({ heard: spelled, correct: spelled }).refine((s) => s.heard !== s.correct).parse(request.body)
+  limit(request, 'spelling', 60, HOUR)
+  return { answers: correctSpelling(story, heard, correct) }
+})
+/** Stops using a spelling in later sessions. What it has already corrected stays. */
+app.delete<{ Params: { code: string; id: string } }>('/api/stories/:code/spellings/:id', async (request) => {
+  const story = needStory(request, request.params.code)
+  run('DELETE FROM spellings WHERE id = ? AND story_id = ?', z.coerce.number().int().parse(request.params.id), story.id)
+  return {}
 })
 
 app.get<{ Params: { id: string } }>('/api/recordings/:id', async (request, reply) => {
@@ -225,6 +241,14 @@ app.post<ToChapter>('/api/chapters/:id/retry', async (request) => {
   if (!storyFor(request, chapter)) throw new Problem(401, 'signed-out')
   limit(request, 'retry-chapter', 5, HOUR)
   retryChapter(chapter)
+  return {}
+})
+/** Writes a chapter again. This costs as much as the first time, so it is limited. */
+app.post<ToChapter>('/api/chapters/:id/rewrite', async (request) => {
+  const chapter = needChapter(request, request.params.id)
+  if (!storyFor(request, chapter)) throw new Problem(401, 'signed-out')
+  limit(request, 'rewrite-chapter', 4, HOUR, 40)
+  await rewriteChapter(chapter)
   return {}
 })
 app.get<ToChapter & { Params: { file: string } }>('/api/chapters/:id/:file', async (request, reply) => {

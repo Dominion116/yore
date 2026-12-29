@@ -88,6 +88,12 @@ function Retry({ chapter, onRetried }: { chapter: Chapter; onRetried: () => Prom
 function Finished({ chapter, onRetried }: { chapter: Chapter; onRetried: () => Promise<void> }) {
   const [open, setOpen] = useState<number | null>(0)
   const [sharing, setSharing] = useState(false)
+  const [rewriting, setRewriting] = useState(false)
+  const [problem, setProblem] = useState('')
+  const rewrite = async () => {
+    setProblem('')
+    await api(`/chapters/${chapter.id}/rewrite`, 'POST').then(onRetried, (e) => setProblem(codeOf(e) === 'too-many' ? 'You can do this a few times an hour. Please try again later.' : explain(e)))
+  }
   const { name, title, paragraphs } = chapter
   const url = `${location.origin}/app/book/${chapter.id}`
   const send = () => {
@@ -150,6 +156,24 @@ function Finished({ chapter, onRetried }: { chapter: Chapter; onRetried: () => P
       </div>
       <p className="body-sm subtle chapter-hint">AI wrote this chapter from {possessive(name)} recordings, so check anything important against {possessive(name)} own words.</p>
 
+      {chapter.story && (
+        <section className="chapter-fix" aria-labelledby="fix-title">
+          <h2 id="fix-title" className="headline">Is something wrong?</h2>
+          <p className="subtle">If Yore misheard a name, you can correct it everywhere at once. If the chapter still doesn’t read well, Yore can write it again.</p>
+          <div className="setup-actions">
+            <ButtonLink href={`/app/story/${chapter.story}?correct`} size="xl">Correct a name</ButtonLink>
+            <Button size="xl" variant="ghost" disabled={chapter.sound === 'making'} onClick={() => setRewriting(true)}>Write this chapter again</Button>
+          </div>
+        </section>
+      )}
+
+      <Dialog open={rewriting} onClose={() => setRewriting(false)} title="Do you want Yore to write this chapter again?" description="The new version will replace this one, and may use different words and clips. The recordings and the chapter’s link stay the same.">
+        {problem && <p className="body-sm field-error" role="alert">{problem}</p>}
+        <div className="dialog-actions">
+          <Button size="lg" onClick={() => setRewriting(false)}>Keep this version</Button>
+          <Button size="lg" variant="inverse" onClick={() => void rewrite()}>Write it again</Button>
+        </div>
+      </Dialog>
       <Dialog open={sharing} onClose={() => setSharing(false)} title="Share this chapter" description={`Anyone with this link can read and hear the chapter, including the quotes behind it. They can’t open the rest of ${possessive(name)} story.`}>
         <CopyRow label="Chapter link" value={url} copyLabel="Copy the link" />
         <div className="dialog-actions">

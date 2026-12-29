@@ -3,11 +3,13 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { lifePeriod, type LifePeriod } from '../src/content/periods'
+import { respell } from '../src/content/spelling'
 import { all, DATA, makeId, one, run, type SessionRow, type StoryRow, type TurnRow } from './db'
 import { folderOf, personOf, speech, speechFile } from './interviews'
 import { addJob } from './jobs'
 import { about, plain, wasSaid } from './questions'
 import { ask, FAKE } from './services'
+import { spellingsFor } from './spellings'
 
 /*
  * A chapter is written from the sessions about one part of life. Claude drafts it, and two checks follow:
@@ -55,7 +57,24 @@ export async function dropChapters(storyId: string, session: number): Promise<{ 
   const used = all<ChapterRow>('SELECT * FROM chapters WHERE story_id = ?', storyId).filter((c) => (JSON.parse(c.sessions) as number[]).includes(session))
   for (const c of used) run('DELETE FROM chapters WHERE id = ?', c.id)
   await Promise.all(used.map((c) => rm(folderFor(c), { recursive: true, force: true })))
-  return { archived: used.some((c) => c.archived === 1) }
+  return { archived: used.some((c) => c.archived > 0) }
+}
+
+/** Copies a chapter to Box after the same pause as for recordings, so a storyteller can still change their mind. */
+export function queueBind(id: string) {
+  const chapter = chapterById(id)!
+  run("DELETE FROM jobs WHERE kind = 'bind' AND json_extract(data, '$.chapter') = ?", id)
+  addJob('bind', null, 10 * 60_000, { chapter: id, copy: chapter.archived + 1 })
+}
+
+/** Writes a chapter again, for example after names have been corrected. Its link stays the same. */
+export async function rewriteChapter(c: ChapterRow) {
+  if (c.status === 'writing' || c.sound === 'making') return
+  const sessions = [...new Set(answersFor(c.story_id, c.period).map((a) => a.session))]
+  run("UPDATE chapters SET status = 'writing', sound = 'making', sessions = ? WHERE id = ?", JSON.stringify(sessions), c.id)
+  run("DELETE FROM jobs WHERE kind IN ('chapter', 'audiobook', 'bind') AND json_extract(data, '$.chapter') = ?", c.id)
+  await rm(folderFor(c), { recursive: true, force: true })
+  addJob('chapter', null, 0, { chapter: c.id })
 }
 
 // ---- Writing
@@ -175,12 +194,16 @@ export async function writeChapter(id: string) {
     if (line) lines.push({ who: 'narrator', text: line, at: 0 })
     lines.push({ who: 'storyteller', text: source.quote, at: 0, source })
   }
+  // The family may have corrected a name while Yore was writing.
+  const fix = (text: string) => respell(text, spellingsFor(story.id))
+  for (const p of written) p.text = fix(p.text)
+  for (const l of lines) l.text = fix(l.text)
+  for (const s of new Set([...written.flatMap((p) => p.from), ...used])) Object.assign(s, { asked: fix(s.asked), quote: fix(s.quote) })
   // Deleted, or changed by a deleted session, while Yore was writing: this updates nothing.
-  const { changes } = run("UPDATE chapters SET status = 'ready', title = ?, teaser = ?, paragraphs = ?, lines = ?, sound = ? WHERE id = ?", title, teaser, JSON.stringify(written), JSON.stringify(lines), used.length ? 'making' : 'none', id)
+  const { changes } = run("UPDATE chapters SET status = 'ready', title = ?, teaser = ?, paragraphs = ?, lines = ?, sound = ? WHERE id = ?", fix(title), fix(teaser), JSON.stringify(written), JSON.stringify(lines), used.length ? 'making' : 'none', id)
   if (!changes) return
   if (used.length) addJob('audiobook', null, 0, { chapter: id })
-  // The same pause as for recordings, so a storyteller can still change their mind.
-  addJob('bind', null, 10 * 60_000, { chapter: id })
+  queueBind(id)
 }
 
 // ---- The audiobook
@@ -275,8 +298,8 @@ async function joinClips(chapter: ChapterRow) {
   await Promise.all(['chapter.raw', 'clip.raw'].map((f) => rm(join(folder, f), { force: true })))
   const { changes } = run("UPDATE chapters SET sound = 'ready', paragraphs = ?, lines = ?, seconds = ? WHERE id = ?", JSON.stringify(paragraphs), JSON.stringify(spoken), seconds(length), id)
   if (!changes) return
-  // The words went to Box without it, so the sound follows now.
-  if (chapter.archived) addJob('bind', null, 0, { chapter: id })
+  // The words went to Box without it, so both are copied again.
+  if (chapter.archived) queueBind(id)
 }
 
 // ---- What the pages show
