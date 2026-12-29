@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import { BookCover } from '../art/BookCover'
 import { PeriodScene } from '../book/parts'
+import { Corrections, type Saved } from '../book/Corrections'
 import { Play } from '../book/Play'
 import { lifePeriod, type LifePeriod } from '../content/periods'
 import { ShareLink } from '../family/parts'
@@ -14,6 +15,7 @@ type Found = { name: string; about: string; quote: string; said: { turn: string;
 type ChapterCard = { id: string; number: number; status: 'writing' | 'ready' | 'failed'; period: LifePeriod; title: string | null; teaser: string | null; sessions: number[]; seconds: number | null }
 type Recorded = {
   chapters: ChapterCard[]
+  spellings: Saved[]
   sessions: { number: number; period: LifePeriod; summary: string | null; on: number; answers: Answer[] }[]
   people: Found[]
   places: Found[]
@@ -25,9 +27,9 @@ export function FamilyBook({ story }: { story: Story }) {
   const [failed, setFailed] = useState(false)
   const load = useCallback(() => {
     setFailed(false)
-    api<Recorded>(`/stories/${story.code}`).then(setRecorded).catch(() => setFailed(true))
+    return api<Recorded>(`/stories/${story.code}`).then(setRecorded).catch(() => setFailed(true))
   }, [story.code])
-  useEffect(load, [load])
+  useEffect(() => void load(), [load])
   // Looks again while a chapter is being written.
   const writing = recorded?.chapters.some((c) => c.status === 'writing') ?? false
   useEffect(() => {
@@ -57,22 +59,24 @@ export function FamilyBook({ story }: { story: Story }) {
       {failed && (
         <div className="iv-alert body-sm" role="alert">
           <p>The recordings didn’t load. They are safe, so check your connection and try again.</p>
-          <Button size="lg" icon="retry" onClick={load}>Try again</Button>
+          <Button size="lg" icon="retry" onClick={() => void load()}>Try again</Button>
         </div>
       )}
       {!recorded && !failed && story.sessions > 0 && <div role="status" aria-label="The recordings are loading."><span className="skeleton iv-waking" /></div>}
-      {recorded && count > 0 && <Contents story={story} recorded={recorded} />}
+      {recorded && count > 0 && <Contents story={story} recorded={recorded} onChanged={load} />}
     </div>
   )
 }
 
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 
-function Contents({ story, recorded }: { story: Story; recorded: Recorded }) {
+function Contents({ story, recorded, onChanged }: { story: Story; recorded: Recorded; onChanged: () => Promise<void> }) {
   const { chapters, sessions, people, places } = recorded
   const [view, setView] = useState(chapters.length ? 'chapters' : 'recordings')
   const [open, setOpen] = useState(String(sessions[sessions.length - 1].number))
   const [marked, setMarked] = useState<string>()
+  // The name being corrected. A chapter page links here with ?correct, to open this straight away.
+  const [correcting, setCorrecting] = useState<string | null>(() => (new URLSearchParams(location.search).has('correct') ? '' : null))
 
   const goTo = (turn: string, session: number) => {
     setView('recordings')
@@ -95,6 +99,7 @@ function Contents({ story, recorded }: { story: Story; recorded: Recorded }) {
               <p className="body-sm subtle">{p.about}</p>
               <p>“{p.quote}”</p>
               <div className="found">
+                <button type="button" className="btn btn-ghost btn-md" aria-label={`Correct the name ${p.name}`} onClick={() => setCorrecting(p.name)}>Correct the name</button>
                 {p.said.map((s) => <button key={s.turn} type="button" className="btn btn-secondary btn-md" aria-label={`Open session ${s.session}, where ${story.name} talks about ${p.name}`} onClick={() => goTo(s.turn, s.session)}>Session {s.session}</button>)}
               </div>
             </div>
@@ -113,7 +118,10 @@ function Contents({ story, recorded }: { story: Story; recorded: Recorded }) {
           : <p className="subtle">The first chapter will appear here once {story.name} has talked about one part of life in two sessions.</p>)}
         {view === 'recordings' && (
           <div className="recordings">
-            <p className="subtle">Yore writes down what it hears, so a name may be spelled wrongly. The recording is always right.</p>
+            <div className="correct-hint">
+              <p className="subtle">Yore writes down what it hears, so a name may be spelled wrongly. The recording is always right.</p>
+              <Button size="lg" onClick={() => setCorrecting('')}>Correct a name</Button>
+            </div>
             <Accordion
               open={open}
               onOpen={(id) => setOpen(id === open ? '' : id)}
@@ -148,6 +156,7 @@ function Contents({ story, recorded }: { story: Story; recorded: Recorded }) {
             : <p className="subtle">Yore adds people and places here a minute or two after each session.</p>
         )}
       </div>
+      <Corrections code={story.code} name={story.name} start={correcting} answers={sessions.flatMap((s) => s.answers.map((a) => a.said ?? ''))} names={[...people, ...places].map((p) => p.name)} saved={recorded.spellings} onClose={() => setCorrecting(null)} onSaved={onChanged} />
     </div>
   )
 }

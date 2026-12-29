@@ -4,10 +4,12 @@ import { join } from 'node:path'
 import { tryScript } from '../src/content/interviews'
 import type { LifePeriod } from '../src/content/periods'
 import { all, DATA, makeId, one, run, seal, together, type SessionRow, type StoryRow, type TurnRow } from './db'
+import { respell, respellWords } from '../src/content/spelling'
 import { dropChapters, planChapters } from './chapters'
 import { addJob, waitForNotes } from './jobs'
 import { complete, followUp, periodFor, prepared, type Exchange, type Person, type Planned } from './questions'
-import { listen, recall, speak } from './services'
+import { listen, recall, speak, type Heard } from './services'
+import { spellingsFor } from './spellings'
 
 export const ANSWER_LIMIT = 300
 const HOUR = 3_600_000
@@ -21,7 +23,15 @@ export type TurnView = { n: number; number: number; kind: 'question' | 'followUp
 const view = ({ n, number, kind, text }: TurnView): TurnView => ({ n, number, kind, text })
 
 export const personOf = (s: StoryRow): Person => ({ name: s.name, born: s.born, places: JSON.parse(s.places), avoid: JSON.parse(s.avoid) })
-export const namesFor = (s: StoryRow): string[] => [s.name, ...(JSON.parse(s.places) as string[])]
+/** Names that Deepgram should listen out for. */
+const namesFor = (s: StoryRow): string[] => [...new Set([s.name, ...(JSON.parse(s.places) as string[]), ...spellingsFor(s.id).map((x) => x.correct).filter((x) => /^\p{Lu}[\p{L}'’-]+$/u.test(x))])].slice(0, 40)
+
+/** Hears an answer, using the spellings that the family has given. */
+export async function hear(audio: Buffer, type: string, sessionId: string, story: StoryRow): Promise<Heard> {
+  const heard = await listen(audio, type, sessionId, namesFor(story))
+  const spellings = spellingsFor(story.id)
+  return { ...heard, transcript: respell(heard.transcript, spellings), words: respellWords(heard.words, spellings) }
+}
 export const folderOf = (session: { id: string; story_id: string }) => join(DATA, 'audio', session.story_id, session.id)
 
 const EXTENSIONS: [string, string][] = [['webm', 'webm'], ['mp4', 'm4a'], ['ogg', 'ogg'], ['mpeg', 'mp3'], ['wav', 'wav']]
@@ -49,6 +59,7 @@ export async function speech(text: string, folder: string, sessionId: string | n
 }
 const SHARED = join(DATA, 'audio', 'shared')
 const everyPrepared = new Set((['childhood', 'school', 'work', 'love', 'places', 'advice'] as const).flatMap((p) => prepared(p).flatMap((q) => [q.text, q.followUp])).concat(tryScript.steps.map((s) => s.text)))
+export const isPrepared = (text: string) => everyPrepared.has(text)
 const speechFor = (text: string, session: SessionRow) => speech(text, everyPrepared.has(text) ? SHARED : folderOf(session), session.id)
 
 // ---- A storyteller's sessions
@@ -138,7 +149,7 @@ export const answer = (id: string, n: number, audio: Buffer, type: string, how: 
   // The recording is safe on disk before anything that could fail.
   await writeFile(join(folder, clip), audio)
   const story = one<StoryRow>('SELECT * FROM stories WHERE id = ?', session.story_id)!
-  const heard = await listen(audio, type, id, namesFor(story)).catch((error: Error) => {
+  const heard = await hear(audio, type, id, story).catch((error: Error) => {
     console.error('listening failed:', error.message)
     addJob('listen', id, 60_000)
     return null

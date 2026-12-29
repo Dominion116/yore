@@ -108,6 +108,15 @@ export const docs: Doc[] = [
         'The last page plays back each answer and lets the storyteller delete them all. Yore copies the session to Box about ten minutes after it ends, so deleting before then means that no copy is made there.',
         'The family can hear the recordings and read the transcripts in the storyteller’s book. Yore writes down what it hears and can make mistakes, so trust the recording over the transcript.',
       ] },
+      { id: 'names', title: 'Correct a misheard name', blocks: [
+        { steps: [
+          'Open the storyteller’s book, then choose “Recordings”.',
+          'Choose “Correct a name”, and type the name exactly as Yore wrote it.',
+          'Type the right spelling, then choose “Correct it”.',
+        ] },
+        'Yore corrects the transcripts, the people and places, and any finished chapter. It uses the right spelling in later sessions too. If the narrator says the name, Yore records that part of the audiobook again.',
+        'If a chapter left something out because Yore misheard it, open the chapter and choose “Write this chapter again” after you correct the name.',
+      ] },
     ],
   },
   {
@@ -145,6 +154,7 @@ export const docs: Doc[] = [
           ['Recordings and transcripts', 'Yore’s server', 'Until you delete the session or the story'],
           ['Notes about people and places, and a summary of each session', 'Yore’s server', 'Until you delete the session or the story'],
           ['Each question with the words of its answer, for remembering', 'Pinecone', 'Until you delete the session or the story'],
+          ['The names you have corrected', 'Yore’s server', 'Until you remove them or delete the story'],
           ['Chapters and audiobooks', 'Yore’s server', 'Until you delete the story or a session they were written from'],
           ['Copies of recordings, transcripts, chapters and audiobooks', 'Yore’s Box account', 'Until we delete them by hand'],
           ['The family passcode', 'Yore’s server, as a one-way code that can’t be read back', 'Until you change it, or until we remove the family'],
@@ -156,7 +166,7 @@ export const docs: Doc[] = [
       { id: 'services', title: 'Which services receive it', blocks: [
         { table: { head: ['Service', 'What it does', 'What it receives'], rows: [
           ['Fly.io', 'It runs Yore’s server and holds the files on it.', 'Everything the family records'],
-          ['Deepgram', 'It turns speech into text, and reads the questions and the narrator’s lines aloud.', 'Recordings, the text it reads aloud, and the storyteller’s first name and places'],
+          ['Deepgram', 'It turns speech into text, and reads the questions and the narrator’s lines aloud.', 'Recordings, the text it reads aloud, the storyteller’s first name and places, and names you have corrected'],
           ['Anthropic', 'Its model, Claude, writes the questions, notes and chapters.', 'Transcripts and the details you entered, including topics to avoid'],
           ['Pinecone', 'It finds what was said in earlier sessions.', 'Questions and transcripts'],
           ['Box', 'It keeps a separate copy of each session and chapter.', 'Recordings, transcripts, chapters and the storyteller’s first name'],
@@ -171,7 +181,7 @@ export const docs: Doc[] = [
         'Yore deletes its own files and database entries straight away, including any chapter that used them, and asks Pinecone to delete the rest. If Pinecone doesn’t answer, Yore tries again.',
         'Two kinds of copy can last longer:',
         { list: [
-          '**Copies in Box** are made about ten minutes after a session ends. Yore can’t delete them itself, so we have to remove them by hand.',
+          '**Copies in Box** are made about ten minutes after a session ends. Yore can’t delete or change them itself, so we have to remove them by hand. If you correct a name, transcripts already in Box keep the old spelling, and a corrected chapter is added beside the old one.',
           '**Checkpoints** are backups of the whole server, which we make before an update. A checkpoint can still hold a story you deleted later, until we delete that checkpoint.',
         ] },
         'Signing out doesn’t delete anything. It only closes the family page on that device.',
@@ -260,7 +270,7 @@ export const docs: Doc[] = [
         ] },
       ] },
       { id: 'collect', title: 'What we collect', blocks: [
-        '**From the organiser,** we collect the storyteller’s first name, birth decade, places they have lived, topics to avoid and the first part of life to talk about. We don’t ask for an email address or a surname.',
+        '**From the organiser,** we collect the storyteller’s first name, birth decade, places they have lived, topics to avoid, the first part of life to talk about and any names you correct. We don’t ask for an email address or a surname.',
         '**From the storyteller,** we collect a recording of each answer. Yore turns it into a transcript, and then makes notes about the people and places mentioned, a short summary, chapters and an audiobook. Life stories can include sensitive subjects, such as health, religion or family matters.',
         '**For signing in,** we keep the family passcode only as a one-way code, so we can’t read it or recover it.',
         '**To prevent misuse,** we count requests from each internet address. The address is stored only as a scrambled code. Each count stops applying within an hour, and is cleared when someone next uses Yore.',
@@ -278,7 +288,7 @@ export const docs: Doc[] = [
       { id: 'others', title: 'What other companies receive', blocks: [
         { table: { head: ['Company', 'What it receives', 'Why'], rows: [
           ['[Fly.io](https://fly.io/legal/privacy-policy/)', 'Everything stored on our server, and visitors’ internet addresses', 'It runs the server.'],
-          ['[Deepgram](https://deepgram.com/privacy)', 'Recordings, the text it reads aloud, and the storyteller’s first name and places', 'It turns speech into text, and reads questions and the narrator’s lines aloud.'],
+          ['[Deepgram](https://deepgram.com/privacy)', 'Recordings, the text it reads aloud, the storyteller’s first name and places, and names you have corrected', 'It turns speech into text, and reads questions and the narrator’s lines aloud.'],
           ['[Anthropic](https://www.anthropic.com/legal/privacy)', 'Transcripts, summaries and the details the organiser entered', 'Its model, Claude, writes the questions, notes and chapters.'],
           ['[Pinecone](https://www.pinecone.io/privacy/)', 'Questions and transcripts', 'It finds what was said in earlier sessions.'],
           ['[Box](https://www.box.com/legal/privacypolicy)', 'Recordings, transcripts, chapters and the storyteller’s first name', 'It keeps a separate copy.'],

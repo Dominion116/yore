@@ -98,8 +98,9 @@ This is the main test. You play the storyteller, so you can answer about your ow
 2. Play back any answer and read what Yore wrote down. Then open **People and places** to see who and what came up.
 3. Wait a minute or two for the chapter, then press **Open the latest chapter**.
 4. Press **Listen** to hear the audiobook, then open the source under any paragraph.
+5. If Yore misheard a name, press **Correct a name** at the end of the chapter. Type what Yore wrote and the right spelling, then press **Correct it**.
 
-**You should hear** a narrator's short lines and your own voice in between. Yore writes a chapter only if there is enough to work with, so very short answers may not make one.
+**You should hear** a narrator's short lines and your own voice in between. A corrected name changes in the recordings page, the notes and the chapter. Yore writes a chapter only if there is enough to work with, so very short answers may not make one.
 
 ### Test 6: Someone sent you a chapter
 
@@ -175,7 +176,7 @@ AI can make things up, which would spoil a family's history. So Yore checks its 
 - **Every sentence is checked again.** Claude looks for sentences the storyteller's words don't support, and Yore removes them.
 - **Yore never copies a voice.** You hear the storyteller's real recordings, or a narrator who is clearly someone else.
 
-AI can still make mistakes, and a name may be spelled wrongly. The recording is always there to check.
+AI can still make mistakes, and a name may be spelled wrongly. The family can correct a name once, and Yore fixes it everywhere and remembers it for later sessions. The recording is always there to check.
 
 ## Why it runs on a Sprite
 
@@ -267,6 +268,7 @@ server/       The part that does the work
 ├── interviews.ts  Sessions, answers and deleting
 ├── questions.ts   What Claude is told when it writes questions
 ├── chapters.ts    Writing, checking and audiobooks
+├── spellings.ts   Corrected names
 ├── services.ts    Deepgram, Claude, Pinecone and Box
 ├── jobs.ts        Work that can wait or be tried again
 ├── db.ts          The database

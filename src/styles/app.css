@@ -208,3 +208,14 @@
 .family-passcode { display: grid; justify-items: start; gap: 12px; max-width: 60ch; }
 /* A new passcode is only shown once, so it always gets the full width. */
 dialog .list-entry { grid-template-columns: 1fr; flex-direction: column; align-items: stretch; }
+
+/* Correcting names */
+.corrections { display: grid; gap: 16px; margin-block-start: 16px; }
+.corrections > [role='status']:empty { display: none; }
+.corrections .dialog-actions { margin-block-start: 0; }
+.corrections-saved { display: grid; gap: 8px; margin-block-start: 16px; padding-block-start: 16px; border-block-start: 1px solid var(--color-hairline-strong); }
+.corrections-saved li span { min-width: 0; overflow-wrap: anywhere; }
+.correct-hint { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-block-end: 16px; }
+.correct-hint p { flex: 1 1 320px; max-width: 60ch; }
+.chapter-fix { display: grid; justify-items: start; gap: 12px; padding-block-start: 40px; border-block-start: 1px solid var(--color-hairline-strong); }
+.chapter-fix p { max-width: 56ch; }

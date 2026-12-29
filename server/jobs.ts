@@ -3,10 +3,12 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { lifePeriod, type LifePeriod } from '../src/content/periods'
 import { all, one, run, together, type SessionRow, type StoryRow, type TurnRow } from './db'
-import { closeStale, folderOf, namesFor, personOf } from './interviews'
+import { respell } from '../src/content/spelling'
+import { closeStale, folderOf, hear, personOf } from './interviews'
 import { periodFor, takeNotes } from './questions'
 import { chapterFile, makeAudiobook, planChapters, writeChapter, type ChapterRow } from './chapters'
-import { boxFile, boxFolder, forget, LimitReached, listen, remember, type Memory } from './services'
+import { boxFile, boxFolder, forget, LimitReached, remember, type Memory } from './services'
+import { spellingsFor } from './spellings'
 
 /*
  * Work that can wait. Each job is saved, so it survives the Sprite falling asleep or restarting,
@@ -46,7 +48,7 @@ const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Pro
   /** Listens again to anything that couldn't be written down at the time. */
   async listen(_job, session, story) {
     for (const turn of answersOf(session.id).filter((t) => t.transcript === null)) {
-      const heard = await listen(await readFile(join(folderOf(session), turn.clip!)), typeOf(turn.clip!), session.id, namesFor(story))
+      const heard = await hear(await readFile(join(folderOf(session), turn.clip!)), typeOf(turn.clip!), session.id, story)
       run('UPDATE turns SET seconds = ?, transcript = ?, words = ? WHERE id = ?', heard.seconds, heard.transcript, JSON.stringify(heard.words), turn.id)
     }
   },
@@ -59,14 +61,16 @@ const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Pro
     const next = periodFor(story.period as LifePeriod, session.number + 1)
     const summaries = all<{ summary: string }>('SELECT summary FROM sessions WHERE story_id = ? AND summary IS NOT NULL AND number < ? ORDER BY number', story.id, session.number).map((s) => s.summary)
     const notes = await takeNotes({ person: personOf(story), answers: turns.map((t) => ({ asked: t.text, said: t.transcript! })), next, summaries, sessionId: session.id })
+    // The family may have corrected a name while Yore was reading.
+    const fix = (text: string) => respell(text, spellingsFor(story.id))
     together(() => {
       // Deleted while Yore was reading it.
       if (!one('SELECT id FROM sessions WHERE id = ?', session.id)) return
-      run('UPDATE sessions SET summary = ? WHERE id = ?', notes.summary, session.id)
+      run('UPDATE sessions SET summary = ? WHERE id = ?', fix(notes.summary), session.id)
       for (const kind of ['people', 'places'] as const) {
-        for (const m of notes[kind]) run('INSERT INTO mentions (turn_id, kind, name, about, quote) VALUES (?, ?, ?, ?, ?)', turns[m.answer - 1].id, kind, m.name, m.about, m.quote)
+        for (const m of notes[kind]) run('INSERT INTO mentions (turn_id, kind, name, about, quote) VALUES (?, ?, ?, ?, ?)', turns[m.answer - 1].id, kind, fix(m.name), fix(m.about), fix(m.quote))
       }
-      const plan = notes.questions.map((q) => ({ text: q.question, followUp: q.followUp })).slice(0, 3)
+      const plan = notes.questions.map((q) => ({ text: fix(q.question), followUp: fix(q.followUp) })).slice(0, 3)
       const latest = one<{ id: string }>('SELECT id FROM sessions WHERE story_id = ? ORDER BY number DESC LIMIT 1', story.id)
       if (latest?.id === session.id) run('UPDATE stories SET plan = ? WHERE id = ?', JSON.stringify(plan), story.id)
       addJob('remember', session.id)
@@ -98,7 +102,7 @@ const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Pro
     await boxFile(`${label}.txt`, folders.transcripts, `${text}\n`, 'text/plain')
   },
 
-  chapter: (job) => writeChapter(idOf(job)),
+  chapter: (job) => writeChapter(idOf(job), (JSON.parse(job.data!) as { again?: boolean }).again),
   audiobook: (job) => makeAudiobook(idOf(job)),
 
   /** Copies a finished chapter to Box, as words and as sound. */
@@ -108,8 +112,10 @@ const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Pro
     if (chapter.sound === 'making') throw new Error('The audiobook isn’t finished yet')
     const story = one<StoryRow>('SELECT * FROM stories WHERE id = ?', chapter.story_id)!
     const { chapters } = await foldersFor(story)
-    const name = `${boxName(`${new Date(chapter.created).toISOString().slice(0, 10)} ${chapter.title}`)} (${chapter.id.slice(0, 5)})`
-    run('UPDATE chapters SET archived = 1 WHERE id = ?', chapter.id)
+    // Box files can't be replaced through the connector, so a corrected chapter is added beside the old one.
+    const { copy = 1 } = JSON.parse(job.data!) as { copy?: number }
+    const name = `${boxName(`${new Date(chapter.created).toISOString().slice(0, 10)} ${chapter.title}`)} (${chapter.id.slice(0, 5)}${copy > 1 ? `, version ${copy}` : ''})`
+    run('UPDATE chapters SET archived = ? WHERE id = ?', copy, chapter.id)
     const text = [chapter.title, `Told by ${story.name}. Written by Yore from ${story.name}’s recordings.`, ...(JSON.parse(chapter.paragraphs) as { text: string }[]).map((p) => p.text)].join('\n\n')
     await boxFile(`${name}.txt`, chapters, `${text}\n`, 'text/plain')
     const sound = chapterFile(chapter, 'chapter.mp3')
@@ -124,7 +130,13 @@ const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Pro
 
 const MAX_ATTEMPTS = 8
 /** Writing a chapter is the most expensive thing Yore does, so it is tried fewer times. */
-const triesFor = (kind: Kind) => (kind === 'chapter' ? 3 : MAX_ATTEMPTS)
+const CHAPTER_ATTEMPTS = 3
+const triesFor = (kind: Kind) => (kind === 'chapter' ? CHAPTER_ATTEMPTS : MAX_ATTEMPTS)
+/** Whether a finished chapter is being written again, or couldn't be. The old one stays until the new one is ready. */
+export function rewriting(chapterId: string): 'now' | 'failed' | null {
+  const job = one<Job>("SELECT * FROM jobs WHERE kind = 'chapter' AND json_extract(data, '$.chapter') = ? AND json_extract(data, '$.again')", chapterId)
+  return job ? (job.attempts < CHAPTER_ATTEMPTS ? 'now' : 'failed') : null
+}
 const running = new Map<number, Promise<void>>()
 
 function start(job: Job): Promise<void> {
@@ -144,7 +156,7 @@ function start(job: Job): Promise<void> {
         return
       }
       const last = job.attempts + 1 >= triesFor(job.kind)
-      if (last && job.kind === 'chapter') run("UPDATE chapters SET status = 'failed' WHERE id = ?", idOf(job))
+      if (last && job.kind === 'chapter') run("UPDATE chapters SET status = 'failed' WHERE id = ? AND status = 'writing'", idOf(job))
       if (last && job.kind === 'audiobook') run("UPDATE chapters SET sound = 'failed' WHERE id = ?", idOf(job))
       console.error(`job ${job.kind} failed (try ${job.attempts + 1}):`, message)
       run('UPDATE jobs SET attempts = attempts + 1, error = ?, due = ? WHERE id = ?', message.slice(0, 300), Date.now() + 30_000 * 2 ** job.attempts, job.id)
@@ -158,7 +170,7 @@ function start(job: Job): Promise<void> {
 
 export async function runJobs() {
   closeStale()
-  const due = all<Job>("SELECT * FROM jobs WHERE due <= ? AND attempts < CASE kind WHEN 'chapter' THEN 3 ELSE ? END ORDER BY due LIMIT 5", Date.now(), MAX_ATTEMPTS)
+  const due = all<Job>("SELECT * FROM jobs WHERE due <= ? AND attempts < CASE kind WHEN 'chapter' THEN ? ELSE ? END ORDER BY due LIMIT 5", Date.now(), CHAPTER_ATTEMPTS, MAX_ATTEMPTS)
   await Promise.all(due.map(start))
 }
 

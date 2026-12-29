@@ -15,6 +15,8 @@ type Line = { who: 'narrator' | 'storyteller'; text: string; at: number }
 type Chapter = {
   id: string; number: number; name: string; period: LifePeriod; title: string | null; sessions: number[]; seconds: number | null
   status: 'writing' | 'ready' | 'failed'; sound: 'making' | 'ready' | 'failed' | 'none'
+  /** This chapter stays while Yore writes a new version of it. */
+  rewriting: 'now' | 'failed' | null
   paragraphs: { text: string; from: Source[] }[]; lines: Line[]
   /** The code of the story, which only the family receives. */
   story: string | null
@@ -26,7 +28,7 @@ export function FamilyChapter({ id }: { id: string }) {
   const [problem, setProblem] = useState<string | null>(null)
   const load = useCallback(() => api<Chapter>(`/chapters/${id}`).then((c) => { setChapter(c); setProblem(null) }, (e) => setProblem(codeOf(e))), [id])
   useEffect(() => void load(), [load])
-  const waiting = chapter !== null && (chapter.status === 'writing' || (chapter.status === 'ready' && chapter.sound === 'making'))
+  const waiting = chapter !== null && (chapter.status === 'writing' || chapter.rewriting === 'now' || (chapter.status === 'ready' && chapter.sound === 'making'))
   useEffect(() => {
     if (!waiting) return
     const timer = setInterval(() => void load(), 5000)
@@ -88,6 +90,12 @@ function Retry({ chapter, onRetried }: { chapter: Chapter; onRetried: () => Prom
 function Finished({ chapter, onRetried }: { chapter: Chapter; onRetried: () => Promise<void> }) {
   const [open, setOpen] = useState<number | null>(0)
   const [sharing, setSharing] = useState(false)
+  const [rewriting, setRewriting] = useState(false)
+  const [problem, setProblem] = useState('')
+  const rewrite = async () => {
+    setProblem('')
+    await api(`/chapters/${chapter.id}/rewrite`, 'POST').then(async () => { await onRetried(); setRewriting(false) }, (e) => setProblem(codeOf(e) === 'too-many' ? 'You can do this a few times an hour. Please try again later.' : explain(e)))
+  }
   const { name, title, paragraphs } = chapter
   const url = `${location.origin}/app/book/${chapter.id}`
   const send = () => {
@@ -150,6 +158,25 @@ function Finished({ chapter, onRetried }: { chapter: Chapter; onRetried: () => P
       </div>
       <p className="body-sm subtle chapter-hint">AI wrote this chapter from {possessive(name)} recordings, so check anything important against {possessive(name)} own words.</p>
 
+      {chapter.story && (
+        <section className="chapter-fix" aria-labelledby="fix-title">
+          <h2 id="fix-title" className="headline">Is something wrong?</h2>
+          <p className="subtle">If Yore misheard a name, you can correct it everywhere at once. If the chapter still doesn’t read well, Yore can write it again.</p>
+          <div className="setup-actions">
+            <ButtonLink href={`/app/story/${chapter.story}?correct`} size="xl">Correct a name</ButtonLink>
+            <Button size="xl" variant="ghost" disabled={chapter.sound === 'making' || chapter.rewriting === 'now'} onClick={() => setRewriting(true)}>Write this chapter again</Button>
+          </div>
+          {chapter.rewriting && <p role="status">{chapter.rewriting === 'now' ? 'Yore is writing a new version. This one will stay here until it is ready.' : 'Yore couldn’t write a new version, so this one hasn’t changed. You can try again.'}</p>}
+        </section>
+      )}
+
+      <Dialog open={rewriting} onClose={() => setRewriting(false)} title="Do you want Yore to write this chapter again?" description="This version stays here until the new one is ready. The new one may use different words and clips. The recordings and the chapter’s link stay the same.">
+        {problem && <p className="body-sm field-error" role="alert">{problem}</p>}
+        <div className="dialog-actions">
+          <Button size="lg" onClick={() => setRewriting(false)}>Keep this version</Button>
+          <Button size="lg" variant="inverse" onClick={() => void rewrite()}>Write it again</Button>
+        </div>
+      </Dialog>
       <Dialog open={sharing} onClose={() => setSharing(false)} title="Share this chapter" description={`Anyone with this link can read and hear the chapter, including the quotes behind it. They can’t open the rest of ${possessive(name)} story.`}>
         <CopyRow label="Chapter link" value={url} copyLabel="Copy the link" />
         <div className="dialog-actions">
