@@ -58,7 +58,7 @@ const stages = [
   { id: 'played', name: 'It is heard' },
 ]
 
-/** One real passage from the sample book, followed through each stage. */
+/** One real passage from the example chapter, followed through each stage. */
 function MemoryPath() {
   const [stage, setStage] = useState(stages[0].id)
   const source = passage('2c')

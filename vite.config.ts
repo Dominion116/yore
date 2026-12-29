@@ -25,8 +25,7 @@ function pages(): Plugin {
       write('shell-session.html', withHead(html, '/app/session/any'))
       write('shell-story.html', withHead(html, '/app/story/any'))
       write('shell-chapter.html', withHead(html, '/app/book/any'))
-      write('shell-sample.html', withHead(html, '/app/story/tom'))
-      write('_redirects', ['/app/session/* /shell-session 200', '/app/story/tom /shell-sample 200', '/app/story/* /shell-story 200', ''].join('\n'))
+      write('_redirects', ['/app/session/* /shell-session 200', '/app/story/* /shell-story 200', ''].join('\n'))
       // Private pages say noindex themselves. Blocking them here would stop crawlers from reading that.
       write('robots.txt', ['User-agent: *', 'Allow: /', '', `Sitemap: ${SITE_URL}/sitemap.xml`, ''].join('\n'))
       const urls = fixedPaths.filter((p) => metaFor(p).index).map((p) => `  <url><loc>${SITE_URL}${p}</loc></url>`)

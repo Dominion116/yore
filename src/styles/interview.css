@@ -4,7 +4,7 @@
 .iv-bar-end { grid-column: 3; justify-self: end; }
 
 .iv-intro { flex: 1; display: grid; align-content: center; justify-items: start; gap: 24px; width: 100%; max-width: calc(680px + var(--margin) * 2); margin-inline: auto; padding: 32px var(--margin) 64px; }
-.iv-intro .choice { font-size: 16px; line-height: 24px; }
+.iv-intro .choice { font-size: 18px; }
 .iv-notes { display: grid; gap: 8px; width: 100%; padding-block-start: 24px; border-block-start: 1px solid var(--color-hairline); }
 .iv-waking { width: min(100%, 320px); }
 
@@ -12,7 +12,7 @@
 .iv-question { display: grid; align-content: center; gap: 8px; min-height: 136px; max-width: 800px; }
 .iv-stage { position: relative; flex: 1; display: grid; place-items: center; width: 100%; min-height: 300px; max-height: 600px; }
 .voice-rings { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.iv-record { position: relative; display: grid; place-content: center; justify-items: center; gap: 6px; width: 164px; height: 164px; border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); font-size: 18px; line-height: 24px; font-weight: 500; letter-spacing: -0.01em; text-align: center; transition: scale 160ms var(--ease-out), background-color 150ms var(--ease-standard); }
+.iv-record { position: relative; display: grid; place-content: center; justify-items: center; gap: 6px; width: 176px; height: 176px; border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: -0.01em; text-align: center; transition: scale 160ms var(--ease-out), background-color 150ms var(--ease-standard); }
 .iv-record:active { scale: 0.97; }
 .iv-record[data-recording='true'] { background: var(--color-inverse); }
 .iv-record[aria-disabled='true'] { background: var(--color-surface-2); color: var(--color-ink-subtle); cursor: default; scale: none; }
@@ -21,7 +21,7 @@
   .iv-record[data-recording='true']:hover { background: var(--color-inverse-hover); }
 }
 .iv-foot { display: grid; justify-items: center; gap: 8px; width: 100%; }
-.iv-status { min-height: 48px; max-width: 52ch; font-size: 18px; line-height: 24px; text-wrap: balance; }
+.iv-status { min-height: 56px; max-width: 46ch; font-size: 20px; line-height: 28px; color: var(--color-ink-strong); text-wrap: balance; }
 .iv-status[data-trouble='true'] { padding: 12px 16px; border-radius: var(--radius-sm); background: var(--color-warning-fill); color: var(--color-on-warning); }
 .iv-clock { min-height: 24px; font-size: 18px; line-height: 24px; color: var(--color-ink-strong); }
 .iv-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
@@ -45,6 +45,8 @@
 .iv-clip-wave i[data-past='true'] { background: var(--color-primary); }
 @media (max-width: 480px) { .iv-end-actions .btn { flex: 1 1 100%; } }
 @media (min-width: 640px) { .iv-bar .logo { grid-column: 1; } }
+/* On a phone, the words need the room more than the icon does. */
+@media (max-width: 639px) { .iv-bar { grid-template-columns: auto 1fr auto; gap: 8px; } .iv-bar p { text-align: center; } .iv-bar .btn { padding-inline: 12px; white-space: nowrap; } .iv-bar .btn svg { display: none; } }
 /* Short phones: keep every control on one screen. */
 @media (max-height: 720px) {
   .iv-main { padding-block: 0 12px; }

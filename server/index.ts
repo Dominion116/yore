@@ -6,7 +6,7 @@ import { lifePeriods, type LifePeriod } from '../src/content/periods'
 import { words } from '../src/content/words'
 import { chapterById, chapterCards, chapterFile, readChapter, retryChapter, rewriteChapter, type ChapterRow } from './chapters'
 import { all, allow, makeId, one, run, seal, together, type SessionRow, type StoryRow, type TurnRow } from './db'
-import { answer, answerVisit, begin, beginVisit, end, endVisit, extensionFor, folderOf, invitation, isVisit, Problem, questionAudio, removeSession, removeStory, skip } from './interviews'
+import { answer, answerVisit, begin, beginVisit, end, endVisit, extensionFor, folderOf, howToAudio, invitation, isVisit, Problem, questionAudio, removeSession, removeStory, skip, stillHere } from './interviews'
 import { runJobs, typeOf } from './jobs'
 import { FAKE } from './services'
 import { loadSite, sendPart } from './site'
@@ -260,11 +260,15 @@ app.get<{ Params: { code: string } }>('/api/interviews/:code', async (request) =
 })
 app.post<{ Params: { code: string } }>('/api/interviews/:code/sessions', async (request) => {
   limit(request, 'begin', 20, HOUR)
-  return begin(request.params.code)
+  const begun = await begin(request.params.code)
+  void runJobs()
+  return begun
 })
 app.post('/api/visits', async (request) => {
   if (!allow(`visit:${visitor(request)}`, 3, HOUR) || !allow('visit:everyone', 200, 24 * HOUR)) throw new Problem(429, 'visit-limit')
-  return beginVisit()
+  const begun = beginVisit()
+  void runJobs()
+  return begun
 })
 
 type AtTurn = { Params: { id: string; n: string }; Querystring: { how?: string } }
@@ -280,12 +284,15 @@ app.post<AtTurn & { Body: Buffer }>('/api/sessions/:id/turns/:n/answer', async (
   return { next }
 })
 app.post<AtTurn>('/api/sessions/:id/turns/:n/skip', async (request) => ({ next: isVisit(request.params.id) ? null : await skip(request.params.id, turnNumber(request.params.n)) }))
+app.post<AtTurn>('/api/sessions/:id/here', async (request) => { stillHere(request.params.id); return {} })
 app.post<AtTurn>('/api/sessions/:id/end', async (request) => {
   if (!endVisit(request.params.id)) end(request.params.id)
   return {}
 })
 app.delete<AtTurn>('/api/sessions/:id', async (request) => (endVisit(request.params.id) ? { archived: false } : removeSession(request.params.id)))
 app.get<AtTurn>('/api/sessions/:id/turns/:n/question.mp3', async (request, reply) => reply.type('audio/mpeg').send(await questionAudio(request.params.id, turnNumber(request.params.n))))
+
+app.get('/api/how-to.mp3', async (_request, reply) => reply.type('audio/mpeg').send(await howToAudio()))
 
 app.get('/api/health', async () => ({ ok: true }))
 app.all('/api/*', async () => { throw new Problem(404, 'unknown-address') })

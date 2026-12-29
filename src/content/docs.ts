@@ -28,9 +28,9 @@ export const docs: Doc[] = [
         'One person can do both jobs, so you can also record your own story.',
       ] },
       { id: 'path', title: 'Follow one memory into the book', blocks: [
-        'This is something Tom Whelan, our fictional storyteller, said in his second session. Choose a stage to see what happens to it.',
+        'Tom Whelan is a storyteller we made up. This is something he says in his second session. Choose a stage to see what happens to it.',
         { show: 'path' },
-        'You can read the rest in [Tom’s book](/app/story/tom).',
+        'You can read the rest in [the example chapter](/app/book/harbour).',
       ] },
       { id: 'preview', title: 'What works today', blocks: [
         'Yore is a preview. It can run real interviews, write chapters and make audiobooks, but it is new and unfinished.',
@@ -81,18 +81,18 @@ export const docs: Doc[] = [
       { id: 'ready', title: 'Get ready', blocks: [
         { list: [
           'Find a quiet room, because a television or a fan makes voices harder to hear.',
-          'Use a phone, tablet or laptop with a microphone and an up-to-date browser.',
-          'Allow the microphone when the browser asks. Yore can’t record without it.',
+          'Use a phone, tablet or laptop with a microphone.',
+          'Choose “Allow” when you are asked about the microphone. Yore can’t hear you without it.',
         ] },
       ] },
       { id: 'answer', title: 'Answer a question', blocks: [
         { steps: [
-          'Read the question, or listen to it. “Hear it again” repeats it.',
+          'Listen to the question, or read it. “Hear it again” repeats it.',
           'Press the large button and start talking. There is no need to hurry.',
           'Press the button again when you have finished.',
         ] },
         'Yore then asks a follow-up or moves on to something new. An answer can last up to five minutes in a family interview, and up to 90 seconds in [the public trial](/app/try).',
-        'The storyteller can skip any question, or choose “Stop here” to end early. The answers they have already given are saved.',
+        'The storyteller can skip any question, or choose “Stop here” to end early. The answers they have already given are saved. If they close the page without stopping, Yore ends the session for them after 20 minutes.',
         'At the next session, Yore can pick up something from the last one. It spends two sessions on each part of life before it moves on.',
       ] },
       { id: 'problems', title: 'If something goes wrong', blocks: [
@@ -100,7 +100,7 @@ export const docs: Doc[] = [
           ['The microphone is blocked.', 'Open the browser’s settings for this site, allow the microphone and try again.'],
           ['No microphone was found.', 'Plug one in, or use a phone instead.'],
           ['The answer was silent.', 'Check that the right microphone is chosen and that it isn’t muted.'],
-          ['Yore couldn’t save the answer.', 'Keep the page open, check the connection and choose “Try again”. The recording is still in the tab.'],
+          ['Yore couldn’t save the answer.', 'Keep the page open, check the internet connection and choose “Try again”. The page still has the recording.'],
           ['The answer was too short.', 'Press the button once to start and once to stop. You don’t need to hold it down.'],
         ] } },
       ] },
@@ -122,11 +122,11 @@ export const docs: Doc[] = [
   {
     path: '/docs/chapters', name: 'Read and share chapters', group: 'Using Yore',
     title: 'Every chapter leads back to a recording.',
-    intro: 'A chapter is written in the storyteller’s own words. You can check any paragraph against what they said.',
+    intro: 'Every paragraph starts with something the storyteller said. AI can still make mistakes, so you can always play the recording.',
     sections: [
       { id: 'when', title: 'When a chapter arrives', blocks: [
-        'Yore writes a chapter once the storyteller has talked about one part of life in two sessions. It starts by itself when the second session ends, and usually takes a minute or two. You will find it in the storyteller’s book.',
-        'A short session makes a short chapter, because Yore doesn’t fill the gaps. If very little was said, it doesn’t write one. You can see two longer chapters in [the sample book](/app/story/tom).',
+        'Yore writes a chapter once the storyteller has talked about one part of life in two sessions. It starts by itself when the second session ends, and usually takes a minute or two. You can close the page, because Yore stays awake until the work is done. You will find the chapter in the storyteller’s book.',
+        'A short session makes a short chapter, because Yore doesn’t fill the gaps. If very little was said, it doesn’t write one. You can see a longer one in [the example chapter](/app/book/harbour).',
       ] },
       { id: 'sources', title: 'Check the source of a paragraph', blocks: [
         'Below each paragraph is the session and time it came from. Choose it to read the exact words and hear the clip.',
@@ -135,7 +135,7 @@ export const docs: Doc[] = [
       { id: 'voice', title: 'Whose voice you hear', blocks: [
         'The audiobook is a mix of two voices. A computer voice reads the narrator’s short lines, and the rest is the storyteller’s own recordings.',
         'Yore will never clone a voice or make someone say something they didn’t say.',
-        { note: 'Tom is fictional, so he has no recordings. Computer voices from Deepgram read his chapters and his quotes.' },
+        { note: 'Tom is made up, so he has no recordings. Computer voices read the example chapter.' },
       ] },
       { id: 'share', title: 'Share a chapter', blocks: [
         'Choose “Share this chapter” on a chapter page to copy its link. Anyone with that link can read the chapter, hear the audiobook and play the quotes behind it, without signing in. It doesn’t open the rest of the story.',
@@ -161,7 +161,7 @@ export const docs: Doc[] = [
           ['A cookie that keeps you signed in', 'Your browser and Yore’s server', '90 days, or until you sign out'],
           ['A note that you closed the cookie notice', 'Your browser’s storage', 'Until you clear this site’s data'],
         ] } },
-        'The words you say in [the public trial](/app/try) aren’t saved on Yore’s server. The answers to Tom’s sample interview never leave the browser tab.',
+        'The words you say in [the public trial](/app/try) aren’t saved on Yore’s server.',
       ] },
       { id: 'services', title: 'Which services receive it', blocks: [
         { table: { head: ['Service', 'What it does', 'What it receives'], rows: [
@@ -206,6 +206,7 @@ export const docs: Doc[] = [
         { table: { head: ['Command', 'What it does'], rows: [
           ['`npm start`', 'It runs the finished build, with the server, on port 8080.'],
           ['`npm run dev`', 'It serves the interface and reloads as you edit. Keep `npm start` running in another terminal.'],
+          ['`npm test`', 'It tests the finished build with stand-ins for the outside services. Run `npm run build` first.'],
           ['`npm run typecheck`', 'It checks the types without building anything.'],
           ['`npm run build`', 'It checks the types, then builds the site into `dist/web` and the server into `dist/server`.'],
         ] } },
@@ -230,7 +231,7 @@ export const docs: Doc[] = [
           ['`src/interview`', 'The interview screen and the recorder.'],
           ['`src/family`', 'Sign-in, setup and sharing.'],
           ['`src/book`', 'The chapter player and the source notes.'],
-          ['`src/content`', 'Questions, Tom’s sample book and these docs.'],
+          ['`src/content`', 'Questions, the example chapter and these docs.'],
           ['`src/art`', 'The illustrations and the reading voices.'],
         ] } },
       ] },
@@ -239,7 +240,7 @@ export const docs: Doc[] = [
         'Audio is collected every second. If the microphone drops out, the recording keeps what was said up to that point.',
       ] },
       { id: 'server', title: 'The server', blocks: [
-        'The server uses Fastify and SQLite, and its code is in `server`. It runs on a [Sprite](https://sprites.dev), which is a small Linux computer from Fly.io with its own disk. It sleeps when nobody is using it and wakes when someone opens a link.',
+        'The server uses Fastify and SQLite, and its code is in `server`. It runs on a [Sprite](https://sprites.dev), which is a small Linux computer from Fly.io with its own disk. It sleeps when it has nothing to do and wakes when someone opens a link.',
         { steps: [
           'The browser sends each finished answer to the server, which saves it before doing anything else.',
           'Deepgram turns the answer into text, with a time for every word.',
@@ -250,7 +251,8 @@ export const docs: Doc[] = [
           'After two sessions on one part of life, Claude writes a chapter. Code checks its quotes against the transcripts, and Claude checks every sentence.',
           'ffmpeg cuts the storyteller’s clips and joins them with the narrator’s lines.',
         ] },
-        'Work that can wait is saved as a job in the database. If a service fails or the Sprite goes to sleep, the job is tried again later.',
+        'Work that can wait is saved as a job in the database. A Sprite normally sleeps 30 seconds after the last visitor leaves, so Yore asks it to stay awake until the work is finished. If a service is down for a long time, the Sprite sleeps and the job is tried again when it next wakes.',
+        'Connections can fail briefly after a Sprite has been asleep. Yore tries each request up to five times over a few seconds while someone is waiting.',
         'The outside services are reached through Sprites connectors, so no API key is stored on the server.',
       ] },
     ],
@@ -283,7 +285,6 @@ export const docs: Doc[] = [
       { id: 'trial', title: 'If you only try an interview', blocks: [
         'In [the public trial](/app/try), your first answer goes to Deepgram and its transcript goes to Anthropic, so that Yore can ask about it. The follow-up question goes to Deepgram to be read aloud. Your second answer isn’t passed to another company.',
         'We don’t save the recordings or the transcript. You can play your answers back until you close the page.',
-        'The sample interview with Tom is different. Its recordings never leave your browser tab.',
       ] },
       { id: 'others', title: 'What other companies receive', blocks: [
         { table: { head: ['Company', 'What it receives', 'Why'], rows: [
@@ -294,7 +295,7 @@ export const docs: Doc[] = [
           ['[Box](https://www.box.com/legal/privacypolicy)', 'Recordings, transcripts, chapters and the storyteller’s first name', 'It keeps a separate copy.'],
         ] } },
         'We ask Deepgram, in every request, not to use the audio or text to improve its models. Each company may keep what it receives for a time under its own terms, and may process it in another country, including the United States.',
-        '**Your browser’s maker** may also be involved. Your browser reads the questions in Tom’s sample session aloud. It also steps in if one of Yore’s own sound files can’t be played. Some browsers send that text to their own speech service. They don’t send your recording.',
+        '**Your browser’s maker** may also be involved. If one of Yore’s own sound files can’t be played, your browser reads the question aloud instead. Some browsers send that text to their own speech service. They don’t send your recording.',
         'If you use “Send the link”, the app you choose receives that link.',
       ] },
       { id: 'sharing', title: 'When you share a chapter', blocks: [
@@ -303,7 +304,7 @@ export const docs: Doc[] = [
       ] },
       { id: 'cookies', title: 'Cookies and browser storage', blocks: [
         'Yore sets one cookie, called `yore`, when you sign in or create a story. It keeps you signed in for 90 days and is removed when you sign out. We don’t ask for consent because signing in can’t work without it.',
-        'Your browser also remembers that you closed the cookie notice. If you open the sample family, it remembers that until you close the tab.',
+        'Your browser also remembers that you closed the cookie notice.',
       ] },
       { id: 'microphone', title: 'How the microphone is used', blocks: [
         'Yore asks for the microphone when you begin an answer. It listens only while you are recording and stops when you finish, skip or leave. You can take the permission back in your browser’s settings.',
@@ -377,7 +378,7 @@ export const docs: Doc[] = [
           'damage the site, overload it or get around its limits.',
         ] },
       ] },
-      { id: 'sample', title: 'The sample book and the code', blocks: [
+      { id: 'sample', title: 'The example chapter and the code', blocks: [
         'Tom Whelan, his family and his stories are invented. Any likeness to a real person is accidental.',
         'Yore’s source code is offered under the MIT licence, which has its own terms. These terms cover the website.',
       ] },

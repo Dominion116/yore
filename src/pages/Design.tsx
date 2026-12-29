@@ -150,7 +150,7 @@ export function Design() {
           <Badge tone="info">Session in progress</Badge>
           <Badge tone="warning">Needs one more session</Badge>
           <Badge tone="danger">Upload failed</Badge>
-          <Badge tone="neutral">Fictional demo storyteller</Badge>
+          <Badge tone="neutral">Made-up storyteller</Badge>
         </div>
         <div className="ds-row strong">{icons.map((i) => <Icon key={i} name={i} size={20} />)}</div>
       </Section>

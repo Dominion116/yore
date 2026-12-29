@@ -8,9 +8,10 @@ import { one, run } from './db'
  * so no key is ever on this machine. YORE_FAKE=1 replaces them with stand-ins for work on a PC.
  */
 export const FAKE = process.env.YORE_FAKE === '1'
-const GATEWAY = 'http://sprite.internal/v1/gateway'
+const GATEWAY = process.env.YORE_GATEWAY ?? 'http://sprite.internal/v1/gateway'
 const INDEX = 'yore-memory'
-const VOICE = process.env.YORE_VOICE ?? 'aura-2-thalia-en'
+/** Heather, one of Deepgram's Flux voices. Yore keeps the sound files of each voice apart, so a change takes effect at once. */
+export const VOICE = 'flux-heather-en'
 const MODEL = process.env.YORE_MODEL ?? 'claude-sonnet-5-6'
 const DAILY_USD = Number(process.env.YORE_DAILY_USD ?? 2)
 
@@ -30,7 +31,25 @@ async function base(provider: Provider): Promise<string> {
     // Reported below, and looked up again next time.
   }
   found = undefined
-  throw new Error(`${provider} isn't connected to this Sprite`)
+  throw Object.assign(new Error(`${provider} isn't connected to this Sprite`), { status: 503 })
+}
+
+/** How long to wait before each new try. Together they are about as long as someone will wait for a question. */
+const PAUSES = [300, 800, 1800, 3500]
+
+/** Connectors can fail for a few seconds after the Sprite wakes. A slow answer isn't tried again, because someone is waiting. */
+async function persist<T>(work: () => Promise<T>, tries = PAUSES.length + 1): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await work()
+    } catch (error) {
+      const { status } = error as { status?: number }
+      const slow = error instanceof Anthropic.APIConnectionTimeoutError
+      const brief = status === undefined ? error instanceof TypeError || error instanceof Anthropic.APIConnectionError : status >= 500 || status === 429
+      if (slow || !brief || i + 1 >= tries) throw error
+      await new Promise((r) => setTimeout(r, PAUSES[i]))
+    }
+  }
 }
 
 async function call(provider: Provider, path: string, init: RequestInit & { ms?: number } = {}): Promise<Response> {
@@ -55,7 +74,7 @@ export async function listen(audio: Buffer, type: string, sessionId: string | nu
     return { transcript, seconds: 6, words: transcript.split(' ').map((word, i) => ({ word, start: i * 0.2, end: i * 0.2 + 0.18 })) }
   }
   // mip_opt_out keeps the recording out of Deepgram's model training.
-  const response = await call('deepgram', `/v1/listen?model=nova-3&language=en-GB&smart_format=true&mip_opt_out=true${names.map((n) => `&keyterm=${encodeURIComponent(n)}`).join('')}`, { method: 'POST', headers: { 'content-type': type }, body: new Uint8Array(audio), ms: 90_000 })
+  const response = await persist(() => call('deepgram', `/v1/listen?model=nova-3&language=en-GB&smart_format=true&mip_opt_out=true${names.map((n) => `&keyterm=${encodeURIComponent(n)}`).join('')}`, { method: 'POST', headers: { 'content-type': type }, body: new Uint8Array(audio), ms: 90_000 }))
   const result = (await response.json()) as { metadata: { duration: number }; results: { channels: { alternatives: { transcript: string; words: { punctuated_word?: string; word: string; start: number; end: number }[] }[] }[] } }
   const best = result.results.channels[0]?.alternatives[0]
   spent('deepgram-listen-seconds', result.metadata.duration, 0, sessionId)
@@ -68,7 +87,7 @@ export async function listen(audio: Buffer, type: string, sessionId: string | nu
 
 export async function speak(text: string, sessionId: string | null): Promise<Buffer> {
   if (FAKE) throw new Error('The stand-in has no voice')
-  const response = await call('deepgram', `/v1/speak?model=${VOICE}&encoding=mp3&mip_opt_out=true`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) })
+  const response = await persist(() => call('deepgram', `/v2/speak?model=${VOICE}&encoding=mp3&bit_rate=48000&mip_opt_out=true`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) }))
   spent('deepgram-speak-characters', text.length, 0, sessionId)
   return Buffer.from(await response.arrayBuffer())
 }
@@ -90,13 +109,15 @@ export async function ask<T extends z.ZodType>({ schema, system, prompt, effort,
 }): Promise<z.infer<T>> {
   if (FAKE) return fake()
   if (spentToday() >= DAILY_USD) throw new LimitReached()
-  // The gateway replaces this placeholder with the real key.
-  claude ??= new Anthropic({ baseURL: await base('anthropic'), apiKey: 'sprites', maxRetries: 1 })
-  const response = await claude.messages.parse({
-    model: MODEL, max_tokens: maxTokens, system,
-    messages: [{ role: 'user', content: prompt }],
-    output_config: { effort, format: zodOutputFormat(schema) },
-  }, { timeout: ms })
+  const response = await persist(async () => {
+    // The gateway replaces this placeholder with the real key.
+    claude ??= new Anthropic({ baseURL: await base('anthropic'), apiKey: 'sprites', maxRetries: 0 })
+    return claude.messages.parse({
+      model: MODEL, max_tokens: maxTokens, system,
+      messages: [{ role: 'user', content: prompt }],
+      output_config: { effort, format: zodOutputFormat(schema) },
+    }, { timeout: ms })
+  })
   const [input, output] = PRICES[MODEL] ?? PRICES['claude-opus-5-6']
   spent(MODEL, response.usage.input_tokens + response.usage.output_tokens, (response.usage.input_tokens * input + response.usage.output_tokens * output) / 1e6, sessionId)
   if (response.stop_reason !== 'end_turn' || !response.parsed_output) throw new Error(`Claude stopped early: ${response.stop_reason}`)
@@ -122,7 +143,7 @@ export async function remember(space: string, records: Memory[]) {
 
 export async function recall(space: string, text: string): Promise<string[]> {
   if (FAKE) return []
-  const response = await call('pinecone', `/indexes/${INDEX}/records/namespaces/${space}/search`, { method: 'POST', headers: { ...pinecone, 'content-type': 'application/json' }, body: JSON.stringify({ query: { inputs: { text: text.slice(0, 1500) }, top_k: 3 }, fields: ['text'] }), ms: 2500 })
+  const response = await persist(() => call('pinecone', `/indexes/${INDEX}/records/namespaces/${space}/search`, { method: 'POST', headers: { ...pinecone, 'content-type': 'application/json' }, body: JSON.stringify({ query: { inputs: { text: text.slice(0, 1500) }, top_k: 3 }, fields: ['text'] }), ms: 2500 }), 3)
   const { result } = (await response.json()) as { result: { hits: { fields: { text: string } }[] } }
   return result.hits.map((h) => h.fields.text)
 }

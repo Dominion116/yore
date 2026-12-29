@@ -99,6 +99,9 @@ export function RingField() {
       const words = host.querySelector('[data-keep-clear]')?.getBoundingClientRect()
       const box = canvas.getBoundingClientRect()
       dots = grow(width, height, words ? { x: words.left - box.left + words.width / 2, y: words.top - box.top + words.height / 2, rx: Math.min(words.width / 2, 400), ry: words.height * 0.62 } : null)
+      // The other words in front of the dots stay easy to read.
+      const clear = [...host.querySelectorAll('[data-no-dots]')].map((el) => el.getBoundingClientRect())
+      dots = dots.filter((d) => !clear.some((c) => d.x > c.left - box.left - 16 && d.x < c.right - box.left + 16 && d.y > c.top - box.top - 12 && d.y < c.bottom - box.top + 12))
       draw()
     })
     resize.observe(canvas)

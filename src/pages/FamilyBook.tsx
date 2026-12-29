@@ -52,7 +52,7 @@ export function FamilyBook({ story }: { story: Story }) {
           <div className="setup-actions">
             {ready.length > 0 && <ButtonLink href={`/app/book/${ready[ready.length - 1].id}`} variant="inverse" size="xl" icon="book">Open the latest chapter</ButtonLink>}
             <ButtonLink href={`/app/session/${story.code}`} variant={ready.length ? 'secondary' : 'inverse'} size="xl">Open the {count ? 'next ' : ''}interview</ButtonLink>
-            {!ready.length && <ButtonLink href="/app/story/tom" size="xl">See a finished book</ButtonLink>}
+            {!ready.length && <ButtonLink href="/app/book/harbour" size="xl">See an example chapter</ButtonLink>}
           </div>
         </div>
       </div>

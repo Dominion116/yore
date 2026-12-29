@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { lifePeriod, type LifePeriod } from '../src/content/periods'
 import { all, one, run, together, type SessionRow, type StoryRow, type TurnRow } from './db'
 import { respell } from '../src/content/spelling'
-import { closeStale, folderOf, hear, personOf } from './interviews'
+import { keepAwake } from './awake'
+import { closeStale, folderOf, hear, interviewing, personOf } from './interviews'
 import { periodFor, takeNotes } from './questions'
 import { chapterFile, makeAudiobook, planChapters, writeChapter, type ChapterRow } from './chapters'
 import { boxFile, boxFolder, forget, LimitReached, remember, type Memory } from './services'
@@ -20,7 +21,7 @@ type Job = { id: number; kind: Kind; session_id: string | null; data: string | n
 export function addJob(kind: Kind, sessionId: string | null, delay = 0, data?: unknown) {
   if (sessionId && one('SELECT id FROM jobs WHERE kind = ? AND session_id = ?', kind, sessionId)) return
   run('INSERT INTO jobs (kind, session_id, data, due) VALUES (?, ?, ?, ?)', kind, sessionId, data === undefined ? null : JSON.stringify(data), Date.now() + delay)
-  if (!delay) setImmediate(() => void runJobs())
+  setImmediate(() => void runJobs())
 }
 
 const answersOf = (id: string) => all<TurnRow>('SELECT * FROM turns WHERE session_id = ? AND clip IS NOT NULL ORDER BY n', id)
@@ -168,9 +169,16 @@ function start(job: Job): Promise<void> {
   return promise
 }
 
+/** Work that is due later than this waits until the Sprite is next awake. */
+const SOON = 15 * 60_000
+const UNFINISHED = "attempts < CASE kind WHEN 'chapter' THEN ? ELSE ? END"
+
 export async function runJobs() {
   closeStale()
-  const due = all<Job>("SELECT * FROM jobs WHERE due <= ? AND attempts < CASE kind WHEN 'chapter' THEN ? ELSE ? END ORDER BY due LIMIT 5", Date.now(), CHAPTER_ATTEMPTS, MAX_ATTEMPTS)
+  // Work on a chapter that has been deleted would only keep the Sprite awake.
+  run("DELETE FROM jobs WHERE kind IN ('chapter', 'audiobook', 'bind') AND NOT EXISTS (SELECT 1 FROM chapters c WHERE c.id = json_extract(jobs.data, '$.chapter'))")
+  keepAwake(interviewing() || Boolean(one(`SELECT id FROM jobs WHERE due <= ? AND ${UNFINISHED}`, Date.now() + SOON, CHAPTER_ATTEMPTS, MAX_ATTEMPTS)))
+  const due = all<Job>(`SELECT * FROM jobs WHERE due <= ? AND ${UNFINISHED} ORDER BY due LIMIT 5`, Date.now(), CHAPTER_ATTEMPTS, MAX_ATTEMPTS)
   await Promise.all(due.map(start))
 }
 

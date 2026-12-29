@@ -1,5 +1,6 @@
 import { book, chapterById } from './content/book'
 import { docAt, docs } from './content/docs'
+import { gone } from './content/gone'
 
 /*
  * The title and description of every page. The app uses this as people move around, and the build
@@ -15,22 +16,24 @@ const pages: Record<string, Meta> = {
   '/': { title: 'Yore: their stories, in their voice, for good', description: 'Yore interviews the people you love, one short conversation at a time, and turns their stories into an audiobook for the family.', index: true },
   '/design': { title: 'Yore: design system', description: 'See the colours, type, components and illustrations that make up the Yore interface.', index: true },
   '/app': { title: 'Yore: sign in', description: 'Enter the three words of your family passcode to open your family’s stories.', index: true },
-  '/app/try': { title: 'Yore: try an interview', description: 'Answer two short questions about your childhood aloud. You don’t need to sign in, and your recordings aren’t kept.', index: true },
+  '/app/try': { title: 'Yore: try an interview', description: 'Answer two short questions about your childhood aloud. It takes about two minutes, and nothing is saved.', index: true },
   '/app/new': { title: 'Yore: start a story', description: 'Set up a storyteller in four steps, then send them a link to their first interview.', index: true },
   '/app/family': { title: 'Yore: your family', description: 'See your family’s storytellers, share interview links and open their books.', index: false },
-  '/app/story/tom': { title: 'Yore: Tom Whelan’s book', description: 'Read and hear a sample book. Tom, a fictional storyteller, grew up in Cobh and worked nights at a Liverpool telephone exchange.', index: true },
 }
 
+const missing: Meta = { title: 'Yore: page not found', description: 'There is no page at this address. You can find everything from the home page.', index: false }
+
 export function metaFor(path: string): Meta {
+  if (gone.has(path)) return missing
   if (Object.hasOwn(pages, path)) return pages[path]
   const doc = docAt(path)
   if (doc) return { title: `Yore: ${doc.name.charAt(0).toLowerCase()}${doc.name.slice(1)}`, description: doc.intro, index: true }
   const chapter = path.startsWith('/app/book/') && chapterById(path.slice('/app/book/'.length))
-  if (chapter) return { title: `Yore: ${chapter.title}`, description: `${chapter.teaser} Read and hear chapter ${chapter.number} of a sample book, with the source of every paragraph.`, index: true }
+  if (chapter) return { title: `Yore: ${chapter.title}`, description: `${chapter.teaser} Read and hear an example chapter, with the source of every paragraph.`, index: true }
   if (path.startsWith('/app/book/')) return { title: 'Yore: a chapter', description: 'Read and hear a chapter of a family’s book.', index: false }
   if (path.startsWith('/app/session/')) return { title: 'Yore: interview', description: 'Open your interview with Yore. Press the button and talk, because there is nothing to type.', index: false }
   if (path.startsWith('/app/story/')) return { title: 'Yore: a family book', description: 'This book belongs to a family. You need their passcode to open it.', index: false }
-  return { title: 'Yore: page not found', description: 'There is no page at this address. You can find everything from the home page.', index: false }
+  return missing
 }
 
 /** Every page with a fixed address. */

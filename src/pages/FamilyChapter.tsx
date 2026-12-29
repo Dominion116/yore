@@ -43,7 +43,7 @@ export function FamilyChapter({ id }: { id: string }) {
           <h1 className="display-lg">This link doesn’t open a chapter.</h1>
           <p className="body-lg">The chapter may have been deleted, or part of the link may be missing. Ask the person who sent it for a new one.</p>
         </div>
-        <div><ButtonLink href="/app/story/tom" size="xl">Open the sample book</ButtonLink></div>
+        <div><ButtonLink href="/app/book/harbour" size="xl">See an example chapter</ButtonLink></div>
       </div>
     )
   }
@@ -130,7 +130,7 @@ function Finished({ chapter, onRetried }: { chapter: Chapter; onRetried: () => P
       )}
 
       <div className="chapter-text">
-        <p className="body-sm subtle chapter-hint">Every paragraph comes from something {name} said. Open its source to read the exact words{chapter.sound === 'ready' ? ' and hear them' : ''}.</p>
+        <p className="body-sm subtle chapter-hint">Every paragraph starts with something {name} said. Open its source to read the exact words{chapter.sound === 'ready' ? ' and hear them' : ''}.</p>
         {paragraphs.map((p, i) => {
           const isOpen = open === i
           return (

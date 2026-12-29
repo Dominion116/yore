@@ -1,4 +1,4 @@
-/* Tom Whelan is a fictional storyteller. Every number on the page is derived from this file. */
+/* Tom Whelan is made up. The home page and the example chapter use him to show how Yore works. */
 
 export type Period = 'childhood' | 'school' | 'work' | 'love' | 'places'
 
@@ -98,17 +98,6 @@ const written: { id: string; number: number; title: string; teaser: string; line
       { who: 'tom', text: 'Most of them never came back. He’d just say it was a quiet crossing.' },
       { who: 'narrator', text: 'His mother, Bridie, kept a drapery shop on the hill.' },
       { who: 'tom', text: 'There was a biscuit tin under the counter, all odd buttons. If you lost one she’d find you a match.' },
-    ],
-  },
-  {
-    id: 'exchange', number: 2, title: 'The night shift', teaser: 'Tom finds work, and Maeve, in Liverpool.',
-    lines: [
-      { who: 'narrator', text: 'In 1962 Tom took the night boat to Liverpool. He was nineteen.' },
-      { who: 'tom', text: 'I had a screwdriver, a torch, and no idea what I was doing.' },
-      { who: 'narrator', text: 'A switchboard operator named Maeve worked on the floor above.' },
-      { who: 'tom', text: 'I kept finding faults on her line. She knew well there was nothing wrong with it.' },
-      { who: 'narrator', text: 'They married in 1966.' },
-      { who: 'tom', text: 'She kept the fault reports. All eleven of them.' },
     ],
   },
 ]

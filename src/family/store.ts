@@ -8,13 +8,7 @@ export type Details = { name: string; born: number; places: string[]; avoid: str
 export type Story = Details & { code: string; sessions: number; seconds: number }
 export type Family = { id: string; stories: Story[] }
 
-export const sampleFamily: Family = {
-  id: 'sample',
-  stories: [{ code: 'tom', name: 'Tom', born: 1940, places: ['Cobh', 'Liverpool'], avoid: [], period: 'childhood', sessions: 8, seconds: 68 * 60 }],
-}
-
 type Account = { status: 'unknown' | 'loading' | 'ready' | 'failed'; family: Family | null }
-const SAMPLE = 'yore.sample'
 let account: Account = { status: 'unknown', family: null }
 const listeners = new Set<() => void>()
 const set = (next: Account) => {
@@ -23,20 +17,9 @@ const set = (next: Account) => {
 }
 const keep = (family: Family | null) => set({ status: 'ready', family })
 
-const sampleOpen = (open?: boolean) => {
-  try {
-    if (open === true) sessionStorage.setItem(SAMPLE, 'open')
-    if (open === false) sessionStorage.removeItem(SAMPLE)
-    return sessionStorage.getItem(SAMPLE) === 'open'
-  } catch {
-    return false
-  }
-}
-
 /** Finds out who is signed in. It runs once, or again after a failure. */
 export async function loadAccount() {
   if (account.status === 'loading' || account.status === 'ready') return
-  if (sampleOpen()) return keep(sampleFamily)
   set({ status: 'loading', family: null })
   try {
     keep((await api<{ family: Family | null }>('/me')).family)
@@ -47,7 +30,7 @@ export async function loadAccount() {
 
 /** Asks again, for example to count a session that has just finished. */
 export async function refreshAccount() {
-  if (account.status !== 'ready' || !account.family || account.family === sampleFamily) return
+  if (account.status !== 'ready' || !account.family) return
   await api<{ family: Family | null }>('/me').then((r) => keep(r.family)).catch(() => {})
 }
 
@@ -59,19 +42,10 @@ export const useAccount = () => useSyncExternalStore(subscribe, () => account)
 
 export async function signIn(passcode: string) {
   const { family } = await api<{ family: Family }>('/sign-in', 'POST', { passcode })
-  sampleOpen(false)
   keep(family)
 }
-export function openSample() {
-  sampleOpen(true)
-  keep(sampleFamily)
-}
 export async function signOut() {
-  if (account.family !== sampleFamily) return keep((await api<{ family: null }>('/sign-out', 'POST')).family)
-  sampleOpen(false)
-  // Someone who looked at the sample may still be signed in to their own family.
-  set({ status: 'unknown', family: null })
-  await loadAccount()
+  keep((await api<{ family: null }>('/sign-out', 'POST')).family)
 }
 
 export const makePasscode = () => {
@@ -84,7 +58,6 @@ export async function addStory(details: Details, passcode: string | null): Promi
   const { family, story } = passcode === null
     ? await api<{ family: Family; story: Story }>('/stories', 'POST', details)
     : await api<{ family: Family; story: Story }>('/families', 'POST', { passcode, story: details })
-  sampleOpen(false)
   keep(family)
   return story
 }

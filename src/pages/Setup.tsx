@@ -3,7 +3,7 @@ import { codeOf, explain } from '../api'
 import { BookCover } from '../art/BookCover'
 import { lifePeriod, lifePeriods, type LifePeriod } from '../content/periods'
 import { AppShell, CopyRow, ListField, ShareLink, withDraft } from '../family/parts'
-import { addStory, makePasscode, possessive, sampleFamily, useAccount, type Story } from '../family/store'
+import { addStory, makePasscode, possessive, useAccount, type Story } from '../family/store'
 import { Button, ButtonLink, Field } from '../ui/kit'
 
 const decades = Array.from({ length: 10 }, (_, i) => 1920 + i * 10)
@@ -11,7 +11,7 @@ const LAST = 3
 
 export function Setup() {
   const { family } = useAccount()
-  const joins = family !== null && family !== sampleFamily
+  const joins = family !== null
   const [step, setStep] = useState(0)
   const [name, setName] = useState('')
   const [born, setBorn] = useState<number | null>(null)
@@ -100,7 +100,7 @@ export function Setup() {
           <div className="setup-form">
             <div className="app-head">
               <h1 ref={heading} tabIndex={-1} className="display-lg">{possessive(story.name)} story is ready to begin.</h1>
-              <p className="body-lg">Send {story.name} the link when there are ten quiet minutes to spare.</p>
+              <p className="body-lg">Send {story.name} the link when there are ten quiet minutes to spare. There is nothing to install, and nothing to type.</p>
             </div>
             <ShareLink code={story.code} name={story.name} />
             {made.passcode && (

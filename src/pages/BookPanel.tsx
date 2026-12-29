@@ -32,7 +32,7 @@ export function BookPanel() {
 
   return (
     <div className="panel-wrap">
-      <div className="panel" role="group" aria-label="A sample book, showing Tom Whelan’s sessions">
+      <div className="panel" role="group" aria-label="An example book, showing Tom Whelan’s sessions">
         <div className="panel-rail" aria-hidden="true">
           <span className="panel-mark">Y</span>
           <span data-on><Icon name="chart" /></span>
@@ -43,7 +43,7 @@ export function BookPanel() {
         <div className="panel-main">
           <div className="panel-top">
             <span className="panel-owner body-sm"><Face face={people[5].face} size={28} /><span>Aoife set up this book.</span></span>
-            <span className="caption subtle panel-label">Fictional demo storyteller</span>
+            <span className="caption subtle panel-label">Tom and his family are made up, to show how Yore works.</span>
           </div>
           <h2 className="title">Tom Whelan’s book</h2>
           <dl className="panel-stats">
