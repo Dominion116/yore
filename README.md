@@ -101,7 +101,7 @@ The script builds Yore, makes a checkpoint, uploads the build and starts it. It 
 | Copies in Box | Working |
 | Chapters with checked sources, and links to share them | Working |
 | An audiobook made from the storyteller's clips | Working |
-| A recorded voice for the sample book | Not made yet. The browser reads it aloud |
+| Natural voices for the sample book | Working |
 
 > [!WARNING]
 > Yore is unfinished, so please don't make it the only place you keep something precious.

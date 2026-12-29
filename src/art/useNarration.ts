@@ -8,20 +8,21 @@ const words = (text: string) => text.split(' ').length
 let stopSpeaker: (() => void) | null = null
 
 /**
- * Reads lines aloud with the browser's own voices, one at a time.
- * Phase 4 replaces this with the real audio file. If the browser has no voices,
- * or a voice stalls, the lines still advance at reading pace.
+ * Plays lines aloud, one at a time. A line without a sound file, or whose file can't be played,
+ * is read by the browser. If the browser has no voices, or a voice stalls, the lines still advance at reading pace.
  */
 export function useNarration(lines: Line[]) {
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(false)
   const run = useRef(0)
   const timer = useRef(0)
+  const player = useRef<HTMLAudioElement | null>(null)
 
   // Speech belongs to the whole page, so a player only cancels it while it is the one speaking.
   const pause = useCallback(() => {
     run.current++
     clearTimeout(timer.current)
+    player.current?.pause()
     setPlaying(false)
     if (stopSpeaker !== pause) return
     stopSpeaker = null
@@ -49,6 +50,25 @@ export function useNarration(lines: Line[]) {
         done = true
         say(i + 1)
       }
+      if (line.audio) {
+        // One player for every line, because phones only trust the one that began with a press.
+        const sound = (player.current ??= new Audio())
+        const readInstead = () => { if (done || id !== run.current) return; done = true; read(line, () => say(i + 1)) }
+        sound.onended = next
+        sound.onerror = readInstead
+        sound.src = line.audio
+        sound.play().catch(readInstead)
+        return
+      }
+      read(line, next)
+    }
+    const read = (line: Line, then: () => void) => {
+      let done = false
+      const next = () => {
+        if (done || id !== run.current) return
+        done = true
+        then()
+      }
       const voice = pickVoice(line.who)
       if (!voice) {
         timer.current = window.setTimeout(next, words(line.text) * 340 + 600)
@@ -60,7 +80,7 @@ export function useNarration(lines: Line[]) {
       utterance.pitch = line.who === 'tom' ? 0.8 : 1.05
       utterance.onend = next
       utterance.onerror = () => { if (id !== run.current) return; clearTimeout(timer.current); timer.current = window.setTimeout(next, words(line.text) * 340) }
-      timer.current = window.setTimeout(() => { if (done || id !== run.current) return; done = true; window.speechSynthesis.cancel(); say(i + 1) }, words(line.text) * 900 + 4000)
+      timer.current = window.setTimeout(() => { if (done || id !== run.current) return; window.speechSynthesis.cancel(); next() }, words(line.text) * 900 + 4000)
       window.speechSynthesis.speak(utterance)
     }
     setPlaying(true)

@@ -44,14 +44,14 @@ export function ChapterAudio({ chapter }: { chapter: BookChapter }) {
           {chapter.lines.map((l, i) => <button key={i} type="button" data-who={l.who} data-past={i <= index} aria-current={i === index || undefined} aria-label={`Play from line ${i + 1}`} onClick={() => playFrom(i)}><i /></button>)}
         </div>
       </div>
-      <p className="caption subtle">Your browser reads this preview aloud. The finished audiobook will use recorded clips.</p>
+      <p className="caption subtle">Tom is fictional, so computer voices read this chapter. A family’s audiobook uses the storyteller’s own recordings.</p>
     </section>
   )
 }
 
 /** One thing Tom said, with the question before it and a button to hear it. */
 export function Said({ passage: p, showQuestion = true }: { passage: Passage; showQuestion?: boolean }) {
-  const lines = useMemo(() => [{ who: 'tom' as const, text: p.said }], [p.said])
+  const lines = useMemo(() => [{ who: 'tom' as const, text: p.said, audio: `/voice/${p.id}.mp3` }], [p])
   const { playing, playFrom, pause } = useNarration(lines)
   return (
     <div className="said">
