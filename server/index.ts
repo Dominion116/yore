@@ -9,10 +9,12 @@ import { all, allow, makeId, one, run, seal, together, type SessionRow, type Sto
 import { answer, answerVisit, begin, beginVisit, end, endVisit, extensionFor, folderOf, invitation, isVisit, Problem, questionAudio, removeSession, removeStory, skip } from './interviews'
 import { runJobs, typeOf } from './jobs'
 import { FAKE } from './services'
-import { loadSite } from './site'
+import { loadSite, sendPart } from './site'
 
 const HOUR = 3_600_000
 const MAX_AUDIO = 16 * 1024 * 1024
+/** A visitor's answer is 90 seconds at most, which is well under this. */
+const MAX_VISIT_AUDIO = 3 * 1024 * 1024
 
 // Interview links are private and appear in addresses, so requests are never logged.
 const app = Fastify({ logger: false, bodyLimit: 64 * 1024, trustProxy: true, requestTimeout: 180_000 })
@@ -192,17 +194,8 @@ app.get<{ Params: { id: string } }>('/api/recordings/:id', async (request, reply
   return sendSound(request, reply, file)
 })
 
-function sendSound(request: FastifyRequest, reply: FastifyReply, file: string) {
-  const { size } = statSync(file)
-  reply.type(typeOf(file)).header('accept-ranges', 'bytes')
-  // Safari only plays sound that it can ask for in parts.
-  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? '')
-  if (!range || (!range[1] && !range[2])) return reply.header('content-length', size).send(createReadStream(file))
-  const from = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))
-  const to = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
-  if (from > to) return reply.code(416).header('content-range', `bytes */${size}`).send()
-  return reply.code(206).header('content-range', `bytes ${from}-${to}/${size}`).header('content-length', to - from + 1).send(createReadStream(file, { start: from, end: to }))
-}
+const sendSound = (request: FastifyRequest, reply: FastifyReply, file: string) =>
+  sendPart(request, reply.type(typeOf(file)), statSync(file).size, (start, end) => createReadStream(file, { start, end }))
 
 // ---- Chapters. The address of a chapter is its key, so a family can share one without sharing the rest.
 
@@ -258,6 +251,7 @@ app.post<AtTurn & { Body: Buffer }>('/api/sessions/:id/turns/:n/answer', async (
   const n = turnNumber(request.params.n)
   const type = String(request.headers['content-type'] ?? '')
   if (!Buffer.isBuffer(request.body) || !request.body.length || !extensionFor(type)) throw new Problem(415, 'unknown-sound')
+  if (isVisit(id) && request.body.length > MAX_VISIT_AUDIO) throw new Problem(413, 'too-long')
   const next = isVisit(id) ? await answerVisit(id, n, request.body, type) : await answer(id, n, request.body, type, request.query.how === 'move' ? 'move' : 'done')
   return { next }
 })

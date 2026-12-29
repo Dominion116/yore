@@ -86,14 +86,16 @@ const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Pro
     const folders = await foldersFor(story)
     const turns = answersOf(session.id)
     const day = new Date(session.created).toISOString().slice(0, 10)
+    // Box keeps the first of two files with the same name, and a deleted session's number is used again, so each name is made unique.
+    const label = `${day} session ${session.number} (${session.id.slice(0, 5)})`
     run('UPDATE sessions SET archived = 1 WHERE id = ?', session.id)
     for (const [i, turn] of turns.entries()) {
       // Stop if the session is deleted partway through.
       if (!one('SELECT id FROM sessions WHERE id = ?', session.id)) return
-      await boxFile(`${day} session ${session.number}, answer ${i + 1}.${turn.clip!.split('.').pop()}`, folders.recordings, await readFile(join(folderOf(session), turn.clip!)), typeOf(turn.clip!))
+      await boxFile(`${label}, answer ${i + 1}.${turn.clip!.split('.').pop()}`, folders.recordings, await readFile(join(folderOf(session), turn.clip!)), typeOf(turn.clip!))
     }
     const text = [`${story.name}, session ${session.number}: ${lifePeriod(session.period as LifePeriod).name}`, day, ...turns.map((t, i) => `Answer ${i + 1}\nYore asked: ${t.text}\n${story.name} said: ${t.transcript || 'Yore couldn’t make out any words.'}`)].join('\n\n')
-    await boxFile(`${day} session ${session.number}.txt`, folders.transcripts, `${text}\n`, 'text/plain')
+    await boxFile(`${label}.txt`, folders.transcripts, `${text}\n`, 'text/plain')
   },
 
   chapter: (job) => writeChapter(idOf(job)),
@@ -106,7 +108,7 @@ const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Pro
     if (chapter.sound === 'making') throw new Error('The audiobook isn’t finished yet')
     const story = one<StoryRow>('SELECT * FROM stories WHERE id = ?', chapter.story_id)!
     const { chapters } = await foldersFor(story)
-    const name = boxName(`${new Date(chapter.created).toISOString().slice(0, 10)} ${chapter.title}`)
+    const name = `${boxName(`${new Date(chapter.created).toISOString().slice(0, 10)} ${chapter.title}`)} (${chapter.id.slice(0, 5)})`
     run('UPDATE chapters SET archived = 1 WHERE id = ?', chapter.id)
     const text = [chapter.title, `Told by ${story.name}. Written by Yore from ${story.name}’s recordings.`, ...(JSON.parse(chapter.paragraphs) as { text: string }[]).map((p) => p.text)].join('\n\n')
     await boxFile(`${name}.txt`, chapters, `${text}\n`, 'text/plain')
