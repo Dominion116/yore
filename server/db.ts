@@ -31,6 +31,11 @@ file.exec(`
   CREATE TABLE IF NOT EXISTS jobs (
     id INTEGER PRIMARY KEY, kind TEXT NOT NULL, session_id TEXT REFERENCES sessions ON DELETE CASCADE, data TEXT,
     due INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, error TEXT);
+  CREATE TABLE IF NOT EXISTS chapters (
+    id TEXT PRIMARY KEY, story_id TEXT NOT NULL REFERENCES stories ON DELETE CASCADE, period TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'writing', sound TEXT NOT NULL DEFAULT 'making', title TEXT, teaser TEXT,
+    paragraphs TEXT NOT NULL DEFAULT '[]', lines TEXT NOT NULL DEFAULT '[]', sessions TEXT NOT NULL, seconds REAL,
+    archived INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, UNIQUE (story_id, period));
   CREATE TABLE IF NOT EXISTS counters (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS spending (at INTEGER NOT NULL, session_id TEXT, what TEXT NOT NULL, amount INTEGER NOT NULL, usd REAL NOT NULL);
 `)

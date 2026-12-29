@@ -4,49 +4,23 @@ import { book, chapterById, passage, sessionRange, whereSaid, type BookChapter }
 import { AppShell, CopyRow } from '../family/parts'
 import type { Family } from '../family/store'
 import { Link } from '../router'
+import { FamilyChapter } from './FamilyChapter'
 import { Badge, Button, ButtonLink, Dialog } from '../ui/kit'
 
 /**
- * /app/book/:id, a chapter that anyone with the link can read. In Phase 1, `?state=writing` and
- * `?state=no-audio` show the states that only a real server can cause.
+ * /app/book/:id, a chapter that anyone with the link can read. Tom's sample chapters are part of the site,
+ * and any other address is looked up on the server.
  */
 export function ChapterPage({ id, family }: { id: string; family: Family | null }) {
   const chapter = chapterById(id)
-  const state = new URLSearchParams(location.search).get('state')
   const action = family ? <ButtonLink href="/app/family" variant="ghost" size="lg">Go to your family</ButtonLink> : <ButtonLink href="/app/new" variant="ghost" size="lg">Start a story</ButtonLink>
-  if (!chapter) {
-    return (
-      <AppShell action={action}>
-        <div className="signin">
-          <div className="app-head">
-            <h1 className="display-lg">This link doesn’t open a chapter.</h1>
-            <p className="body-lg">It may be old, or part of it may be missing. Ask the person who sent it for a new one.</p>
-          </div>
-          <div><ButtonLink href="/app/story/tom" size="xl">Open the sample book</ButtonLink></div>
-        </div>
-      </AppShell>
-    )
-  }
-  if (state === 'writing') {
-    return (
-      <AppShell action={action}>
-        <article className="chapter">
-          <div className="app-head" role="status">
-            <h1 className="display-lg">Yore is writing this chapter.</h1>
-            <p className="body-lg">It takes a few minutes to write the chapter and check it against the recordings. The page will open by itself.</p>
-          </div>
-          <div className="chapter-waiting" aria-hidden="true">{[96, 100, 88, 97, 54].map((w) => <span key={w} className="skeleton" style={{ width: `${w}%` }} />)}</div>
-        </article>
-      </AppShell>
-    )
-  }
-  return <AppShell action={action}><Chapter key={id} chapter={chapter} audioFailed={state === 'no-audio'} /></AppShell>
+  if (!chapter) return <AppShell action={action}><FamilyChapter key={id} id={id} /></AppShell>
+  return <AppShell action={action}><Chapter key={id} chapter={chapter} /></AppShell>
 }
 
-function Chapter({ chapter, audioFailed }: { chapter: BookChapter; audioFailed: boolean }) {
+function Chapter({ chapter }: { chapter: BookChapter }) {
   const [open, setOpen] = useState<number | null>(0)
   const [sharing, setSharing] = useState(false)
-  const [silent, setSilent] = useState(audioFailed)
   const other = book.find((c) => c.id !== chapter.id)!
   const url = `${location.origin}/app/book/${chapter.id}`
   const send = () => {
@@ -66,15 +40,7 @@ function Chapter({ chapter, audioFailed }: { chapter: BookChapter; audioFailed: 
         <Button size="xl" icon="link" onClick={() => setSharing(true)}>Share this chapter</Button>
       </header>
 
-      {silent ? (
-        <div>
-          <Scene chapter={chapter.id} />
-          <div className="player" role="alert">
-            <div className="player-words"><p className="title">The audio didn’t load.</p><p className="body-sm subtle">You can still read the chapter below.</p></div>
-            <Button size="xl" icon="retry" onClick={() => setSilent(false)}>Try again</Button>
-          </div>
-        </div>
-      ) : <ChapterAudio chapter={chapter} />}
+      <ChapterAudio chapter={chapter} />
 
       <div className="chapter-text">
         <p className="body-sm subtle chapter-hint">Every paragraph comes from something Tom said. Open its source to read his exact words.</p>

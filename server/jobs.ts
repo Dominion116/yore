@@ -1,16 +1,18 @@
 import { readFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { lifePeriod, type LifePeriod } from '../src/content/periods'
 import { all, one, run, together, type SessionRow, type StoryRow, type TurnRow } from './db'
 import { closeStale, folderOf, namesFor, personOf } from './interviews'
 import { periodFor, takeNotes } from './questions'
-import { boxFile, boxFolder, forget, listen, remember, type Memory } from './services'
+import { chapterFile, makeAudiobook, planChapters, writeChapter, type ChapterRow } from './chapters'
+import { boxFile, boxFolder, forget, LimitReached, listen, remember, type Memory } from './services'
 
 /*
  * Work that can wait. Each job is saved, so it survives the Sprite falling asleep or restarting,
  * and a job that fails is tried again later.
  */
-type Kind = 'listen' | 'notes' | 'remember' | 'archive' | 'forget'
+type Kind = 'listen' | 'notes' | 'remember' | 'archive' | 'forget' | 'chapter' | 'audiobook' | 'bind'
 type Job = { id: number; kind: Kind; session_id: string | null; data: string | null; due: number; attempts: number }
 
 export function addJob(kind: Kind, sessionId: string | null, delay = 0, data?: unknown) {
@@ -23,9 +25,23 @@ const answersOf = (id: string) => all<TurnRow>('SELECT * FROM turns WHERE sessio
 const typeOf = (clip: string) => ({ webm: 'audio/webm', m4a: 'audio/mp4', ogg: 'audio/ogg', mp3: 'audio/mpeg', wav: 'audio/wav' })[clip.split('.').pop()!] ?? 'application/octet-stream'
 export { typeOf }
 
+/** The storyteller's folders in Box, made the first time that something is copied there. */
+type Folders = { recordings: string; transcripts: string; chapters: string }
+async function foldersFor(story: StoryRow): Promise<Folders> {
+  if (story.folders) {
+    const saved = JSON.parse(story.folders) as Partial<Folders>
+    if (saved.chapters) return saved as Folders
+  }
+  const home = await boxFolder(`${boxName(story.name)} (${story.id.slice(0, 5)})`, await boxFolder('Yore', '0'))
+  const folders = { recordings: await boxFolder('Recordings', home), transcripts: await boxFolder('Transcripts', home), chapters: await boxFolder('Chapters', home) }
+  run('UPDATE stories SET folders = ? WHERE id = ?', JSON.stringify(folders), story.id)
+  return folders
+}
+
 /** Box doesn't allow slashes in names, or spaces and full stops at the end. */
 const boxName = (name: string) => name.replace(/[\\/\p{C}]/gu, ' ').replace(/[. ]+$/, '').trim() || 'Storyteller'
 
+const idOf = (job: Job) => (JSON.parse(job.data!) as { chapter: string }).chapter
 const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Promise<void>> = {
   /** Listens again to anything that couldn't be written down at the time. */
   async listen(_job, session, story) {
@@ -55,6 +71,7 @@ const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Pro
       if (latest?.id === session.id) run('UPDATE stories SET plan = ? WHERE id = ?', JSON.stringify(plan), story.id)
       addJob('remember', session.id)
     })
+    planChapters(story.id)
   },
 
   /** Puts the answers where later sessions can search them. */
@@ -66,12 +83,7 @@ const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Pro
 
   /** Copies the recordings and the transcript to the family's Box. */
   async archive(_job, session, story) {
-    let folders = story.folders ? (JSON.parse(story.folders) as { recordings: string; transcripts: string }) : null
-    if (!folders) {
-      const home = await boxFolder(`${boxName(story.name)} (${story.id.slice(0, 5)})`, await boxFolder('Yore', '0'))
-      folders = { recordings: await boxFolder('Recordings', home), transcripts: await boxFolder('Transcripts', home) }
-      run('UPDATE stories SET folders = ? WHERE id = ?', JSON.stringify(folders), story.id)
-    }
+    const folders = await foldersFor(story)
     const turns = answersOf(session.id)
     const day = new Date(session.created).toISOString().slice(0, 10)
     run('UPDATE sessions SET archived = 1 WHERE id = ?', session.id)
@@ -84,6 +96,24 @@ const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Pro
     await boxFile(`${day} session ${session.number}.txt`, folders.transcripts, `${text}\n`, 'text/plain')
   },
 
+  chapter: (job) => writeChapter(idOf(job)),
+  audiobook: (job) => makeAudiobook(idOf(job)),
+
+  /** Copies a finished chapter to Box, as words and as sound. */
+  async bind(job) {
+    const chapter = one<ChapterRow>('SELECT * FROM chapters WHERE id = ?', idOf(job))
+    if (!chapter || chapter.status !== 'ready') return
+    if (chapter.sound === 'making') throw new Error('The audiobook isn’t finished yet')
+    const story = one<StoryRow>('SELECT * FROM stories WHERE id = ?', chapter.story_id)!
+    const { chapters } = await foldersFor(story)
+    const name = boxName(`${new Date(chapter.created).toISOString().slice(0, 10)} ${chapter.title}`)
+    run('UPDATE chapters SET archived = 1 WHERE id = ?', chapter.id)
+    const text = [chapter.title, `Told by ${story.name}. Written by Yore from ${story.name}’s recordings.`, ...(JSON.parse(chapter.paragraphs) as { text: string }[]).map((p) => p.text)].join('\n\n')
+    await boxFile(`${name}.txt`, chapters, `${text}\n`, 'text/plain')
+    const sound = chapterFile(chapter, 'chapter.mp3')
+    if (existsSync(sound)) await boxFile(`${name}.mp3`, chapters, await readFile(sound), 'audio/mpeg')
+  },
+
   async forget(job) {
     const { space, ids } = JSON.parse(job.data!) as { space: string; ids: string[] | 'all' }
     if (ids.length) await forget(space, ids)
@@ -91,6 +121,8 @@ const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Pro
 }
 
 const MAX_ATTEMPTS = 8
+/** Writing a chapter is the most expensive thing Yore does, so it is tried fewer times. */
+const triesFor = (kind: Kind) => (kind === 'chapter' ? 3 : MAX_ATTEMPTS)
 const running = new Map<number, Promise<void>>()
 
 function start(job: Job): Promise<void> {
@@ -100,10 +132,18 @@ function start(job: Job): Promise<void> {
     try {
       const session = job.session_id ? one<SessionRow>('SELECT * FROM sessions WHERE id = ?', job.session_id) : undefined
       const story = session && one<StoryRow>('SELECT * FROM stories WHERE id = ?', session.story_id)
-      if (job.kind === 'forget' || (session && story)) await work[job.kind](job, session!, story!)
+      if (!job.session_id || (session && story)) await work[job.kind](job, session!, story!)
       run('DELETE FROM jobs WHERE id = ?', job.id)
     } catch (error) {
       const message = (error as Error).message
+      if (error instanceof LimitReached) {
+        // Yesterday's costs stop counting as the day goes on, so this waits without using up its tries.
+        run('UPDATE jobs SET error = ?, due = ? WHERE id = ?', message, Date.now() + 3_600_000, job.id)
+        return
+      }
+      const last = job.attempts + 1 >= triesFor(job.kind)
+      if (last && job.kind === 'chapter') run("UPDATE chapters SET status = 'failed' WHERE id = ?", idOf(job))
+      if (last && job.kind === 'audiobook') run("UPDATE chapters SET sound = 'failed' WHERE id = ?", idOf(job))
       console.error(`job ${job.kind} failed (try ${job.attempts + 1}):`, message)
       run('UPDATE jobs SET attempts = attempts + 1, error = ?, due = ? WHERE id = ?', message.slice(0, 300), Date.now() + 30_000 * 2 ** job.attempts, job.id)
     } finally {
@@ -116,7 +156,7 @@ function start(job: Job): Promise<void> {
 
 export async function runJobs() {
   closeStale()
-  const due = all<Job>('SELECT * FROM jobs WHERE due <= ? AND attempts < ? ORDER BY due LIMIT 5', Date.now(), MAX_ATTEMPTS)
+  const due = all<Job>("SELECT * FROM jobs WHERE due <= ? AND attempts < CASE kind WHEN 'chapter' THEN 3 ELSE ? END ORDER BY due LIMIT 5", Date.now(), MAX_ATTEMPTS)
   await Promise.all(due.map(start))
 }
 

@@ -99,7 +99,8 @@
 }
 
 /* Chapter pictures */
-.scene { --drift: 0; position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: var(--color-surface-2); border-radius: var(--radius-sm); }
+.scene { --drift: 0; position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: var(--radius-sm); }
+.scene:not(.scene-period) { background: var(--color-surface-2); }
 .scene .drift-near { display: block; }
 .exchange { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lamp { fill: #55555c; }
@@ -109,6 +110,15 @@
   .exchange[data-speaking='true'] .lamp { animation: ring-lamp 1400ms steps(1) infinite; animation-delay: calc(var(--i) * -127ms); }
   .exchange[data-speaking='true'] .lamp[data-lit='true'] { animation: none; }
 }
+
+.scene-period { color: var(--color-ink-strong); }
+.scene-period:is([data-period='childhood'], [data-period='work']) { color: #fff; }
+.scene-period svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .scene-period circle { transform-origin: 640px 560px; transition: rotate 600ms var(--ease-out); rotate: calc(var(--drift) * (var(--i) - 6) * 5deg); }
+  .scene-period[data-speaking='true'] circle { animation: ring-speak 1800ms var(--ease-standard) infinite; animation-delay: calc(var(--i) * 90ms); }
+}
+@keyframes ring-speak { 50% { stroke-width: 11; } }
 @keyframes ring-lamp { 0% { fill: var(--data-school); } 12% { fill: #55555c; } }
 
 /* The storyteller's book */

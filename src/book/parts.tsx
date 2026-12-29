@@ -3,15 +3,28 @@ import { Exchange } from '../art/Exchange'
 import { Harbour } from '../art/Harbour'
 import { useNarration } from '../art/useNarration'
 import { whereSaid, type BookChapter, type Passage } from '../content/book'
+import type { LifePeriod } from '../content/periods'
 import { Icon } from '../ui/Icon'
 import { Button, Waveform } from '../ui/kit'
 
+/** The picture for a family's chapter: rings in the colour of that part of life. They part as the pointer moves, and pulse with the sound. */
+export function PeriodScene({ period, speaking = false }: { period: LifePeriod; speaking?: boolean }) {
+  return (
+    <div className="scene scene-period" data-period={period} data-speaking={speaking} onPointerMove={drift} aria-hidden="true">
+      <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+        {Array.from({ length: 13 }, (_, i) => <circle key={i} cx="640" cy="560" r={36 + i * 46} pathLength={Math.round((2 * Math.PI * (36 + i * 46)) / 17) * 17} fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeDasharray="0 17" style={{ ['--i' as string]: i }} />)}
+      </svg>
+    </div>
+  )
+}
+
+const drift = (e: PointerEvent<HTMLDivElement>) => {
+  const box = e.currentTarget.getBoundingClientRect()
+  e.currentTarget.style.setProperty('--drift', String((e.clientX - box.left) / box.width - 0.5))
+}
+
 /** The picture for a chapter. Both scenes respond to the pointer. */
 export function Scene({ chapter, speaking = false }: { chapter: string; speaking?: boolean }) {
-  const drift = (e: PointerEvent<HTMLDivElement>) => {
-    const box = e.currentTarget.getBoundingClientRect()
-    e.currentTarget.style.setProperty('--drift', String((e.clientX - box.left) / box.width - 0.5))
-  }
   return <div className="scene" onPointerMove={drift} aria-hidden="true">{chapter === 'harbour' ? <Harbour /> : <Exchange speaking={speaking} />}</div>
 }
 

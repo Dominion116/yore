@@ -27,6 +27,7 @@ export function metaFor(path: string): Meta {
   if (doc) return { title: `Yore: ${doc.name.charAt(0).toLowerCase()}${doc.name.slice(1)}`, description: doc.intro, index: true }
   const chapter = path.startsWith('/app/book/') && chapterById(path.slice('/app/book/'.length))
   if (chapter) return { title: `Yore: ${chapter.title}`, description: `${chapter.teaser} Read and hear chapter ${chapter.number} of a sample book, with the source of every paragraph.`, index: true }
+  if (path.startsWith('/app/book/')) return { title: 'Yore: a chapter', description: 'Read and hear a chapter of a family’s book.', index: false }
   if (path.startsWith('/app/session/')) return { title: 'Yore: interview', description: 'Open your interview with Yore. Press the button and talk, because there is nothing to type.', index: false }
   if (path.startsWith('/app/story/')) return { title: 'Yore: a family book', description: 'This book belongs to a family. You need their passcode to open it.', index: false }
   return { title: 'Yore: page not found', description: 'There is no page at this address. You can find everything from the home page.', index: false }

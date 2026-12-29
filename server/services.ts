@@ -52,7 +52,7 @@ export type Heard = { transcript: string; seconds: number; words: { word: string
 export async function listen(audio: Buffer, type: string, sessionId: string | null, names: string[] = []): Promise<Heard> {
   if (FAKE) {
     const transcript = 'We lived above the bakery on Quay Street, and my grandmother Ada was up at four every morning.'
-    return { transcript, seconds: 6, words: [] }
+    return { transcript, seconds: 6, words: transcript.split(' ').map((word, i) => ({ word, start: i * 0.2, end: i * 0.2 + 0.18 })) }
   }
   // mip_opt_out keeps the recording out of Deepgram's model training.
   const response = await call('deepgram', `/v1/listen?model=nova-3&language=en-GB&smart_format=true&mip_opt_out=true${names.map((n) => `&keyterm=${encodeURIComponent(n)}`).join('')}`, { method: 'POST', headers: { 'content-type': type }, body: new Uint8Array(audio), ms: 90_000 })
@@ -79,13 +79,17 @@ export async function speak(text: string, sessionId: string | null): Promise<Buf
 const PRICES: Record<string, [number, number]> = { 'claude-sonnet-5-6': [2, 10], 'claude-haiku-5-5': [0.1, 0.5], 'claude-opus-5-6': [4, 20] }
 let claude: Anthropic | undefined
 
+/** Claude has cost as much as it may today. The work isn't wrong, so it waits. */
+export class LimitReached extends Error {
+  constructor() { super('The daily limit for Claude has been reached') }
+}
 export const spentToday = () => one<{ usd: number | null }>('SELECT SUM(usd) AS usd FROM spending WHERE at > ?', Date.now() - 86_400_000)?.usd ?? 0
 
 export async function ask<T extends z.ZodType>({ schema, system, prompt, effort, maxTokens, ms, sessionId, fake }: {
   schema: T; system: string; prompt: string; effort: 'low' | 'medium'; maxTokens: number; ms: number; sessionId: string | null; fake: () => z.infer<T>
 }): Promise<z.infer<T>> {
   if (FAKE) return fake()
-  if (spentToday() >= DAILY_USD) throw new Error('The daily limit for Claude has been reached')
+  if (spentToday() >= DAILY_USD) throw new LimitReached()
   // The gateway replaces this placeholder with the real key.
   claude ??= new Anthropic({ baseURL: await base('anthropic'), apiKey: 'sprites', maxRetries: 1 })
   const response = await claude.messages.parse({
