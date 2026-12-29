@@ -6,7 +6,7 @@ import { ButtonLink } from './kit'
 const links = [
   { href: '/#how', name: 'How it works' },
   { href: '/#conversation', name: 'The conversation' },
-  { href: '/#sample', name: 'Sample book' },
+  { href: '/#example', name: 'Example chapter' },
   { href: '/#privacy', name: 'Privacy' },
   { href: '/docs', name: 'Docs' },
 ]
@@ -98,7 +98,6 @@ export function Footer() {
       </div>
       <div className="container footer-bar caption subtle">
         <p>© 2026 Yore. The code is open source under the MIT licence.</p>
-        <p>Tom Whelan is a fictional demo storyteller.</p>
       </div>
     </footer>
   )

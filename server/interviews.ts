@@ -1,18 +1,20 @@
 import { existsSync, mkdirSync } from 'node:fs'
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { tryScript } from '../src/content/interviews'
+import { howTo, tryScript } from '../src/content/interviews'
 import type { LifePeriod } from '../src/content/periods'
 import { all, DATA, makeId, one, run, seal, together, type SessionRow, type StoryRow, type TurnRow } from './db'
 import { respell, respellWords } from '../src/content/spelling'
 import { dropChapters, planChapters } from './chapters'
 import { addJob, waitForNotes } from './jobs'
 import { complete, followUp, periodFor, prepared, type Exchange, type Person, type Planned } from './questions'
-import { listen, recall, speak, type Heard } from './services'
+import { listen, recall, speak, VOICE, type Heard } from './services'
 import { spellingsFor } from './spellings'
 
 export const ANSWER_LIMIT = 300
 const HOUR = 3_600_000
+/** A session is finished for someone who has left. It is long enough for a cup of tea, and short enough that the Sprite can sleep. */
+const LEFT_OPEN = 20 * 60_000
 
 export class Problem extends Error {
   constructor(readonly status: number, readonly code: string) { super(code) }
@@ -42,7 +44,7 @@ export const extensionFor = (type: string) => EXTENSIONS.find(([part]) => type.i
 const speaking = new Map<string, Promise<Buffer>>()
 
 /** Yore's voice. Questions written in advance are shared, and a storyteller's own questions stay in their folder. */
-export const speechFile = (text: string, folder: string) => join(folder, `${seal('speech', text).slice(0, 24)}.mp3`)
+export const speechFile = (text: string, folder: string) => join(folder, `${seal('speech', `${VOICE}:${text}`).slice(0, 24)}.mp3`)
 export async function speech(text: string, folder: string, sessionId: string | null): Promise<Buffer> {
   const file = speechFile(text, folder)
   const waiting = speaking.get(file)
@@ -58,9 +60,12 @@ export async function speech(text: string, folder: string, sessionId: string | n
   return work
 }
 const SHARED = join(DATA, 'audio', 'shared')
-const everyPrepared = new Set((['childhood', 'school', 'work', 'love', 'places', 'advice'] as const).flatMap((p) => prepared(p).flatMap((q) => [q.text, q.followUp])).concat(tryScript.steps.map((s) => s.text)))
+const everyPrepared = new Set((['childhood', 'school', 'work', 'love', 'places', 'advice'] as const).flatMap((p) => prepared(p).flatMap((q) => [q.text, q.followUp])).concat(howTo, tryScript.steps.map((s) => s.text)))
 export const isPrepared = (text: string) => everyPrepared.has(text)
 const speechFor = (text: string, session: SessionRow) => speech(text, everyPrepared.has(text) ? SHARED : folderOf(session), session.id)
+
+/** Yore explains the button aloud before the first question. */
+export const howToAudio = () => speech(howTo, SHARED, null)
 
 // ---- A storyteller's sessions
 
@@ -210,9 +215,18 @@ async function closeOpen(storyId: string) {
   }
 }
 
-/** Ends sessions that were left open, such as a tab that was closed halfway. */
+/** Someone has just begun to talk, so their session stays open. */
+export function stillHere(id: string) {
+  const visit = visits.get(id)
+  if (visit) visit.touched = Date.now()
+  else run('UPDATE sessions SET touched = ? WHERE id = ? AND ended IS NULL', Date.now(), id)
+}
+/** Whether anyone is being interviewed now. */
+export const interviewing = () => Boolean(one('SELECT id FROM sessions WHERE ended IS NULL')) || [...visits.values()].some((v) => v.touched > Date.now() - 3 * 60_000)
+
+/** Ends sessions that were left open, such as a page that was closed halfway. */
 export function closeStale() {
-  for (const { id } of all<{ id: string }>('SELECT id FROM sessions WHERE ended IS NULL AND touched < ?', Date.now() - HOUR)) end(id)
+  for (const { id } of all<{ id: string }>('SELECT id FROM sessions WHERE ended IS NULL AND touched < ?', Date.now() - LEFT_OPEN)) end(id)
 }
 
 /** Deletes everything from one session. Returns true if copies had already gone to Box, which Yore can't delete. */
@@ -244,7 +258,11 @@ export async function questionAudio(id: string, n: number): Promise<Buffer> {
   const visit = visits.get(id)
   if (visit) {
     if (!visit.turns[n]) throw new Problem(404, 'unknown-session')
-    return visit.audio[n] ??= everyPrepared.has(visit.turns[n].text) ? speech(visit.turns[n].text, SHARED, null) : speak(visit.turns[n].text, null)
+    const { text } = visit.turns[n]
+    visit.audio[n] ??= everyPrepared.has(text) ? speech(text, SHARED, null) : speak(text, null)
+    // A failure isn't kept, so "Hear it again" can work.
+    visit.audio[n].catch(() => { delete visit.audio[n] })
+    return visit.audio[n]
   }
   const session = sessionById(id)
   const turn = session && turnsOf(id)[n]
@@ -254,7 +272,7 @@ export async function questionAudio(id: string, n: number): Promise<Buffer> {
 
 // ---- Visitors who are trying Yore. Nothing they say is written to the disk.
 
-type Visit = { turns: TurnView[]; audio: Promise<Buffer>[]; expires: number; work?: Promise<TurnView | null> }
+type Visit = { turns: TurnView[]; audio: Promise<Buffer>[]; expires: number; touched: number; work?: Promise<TurnView | null> }
 const visits = new Map<string, Visit>()
 /** The most that Yore listens to for visitors in a day, in seconds. After that, their follow-up is the one written in advance. */
 const VISITORS_DAILY = 3 * 3600
@@ -265,7 +283,7 @@ export function beginVisit() {
   for (const [id, v] of visits) if (v.expires < Date.now()) visits.delete(id)
   const id = `try-${makeId(24)}`
   const turn: TurnView = { n: 0, number: 1, ...tryScript.steps[0] }
-  visits.set(id, { turns: [turn], audio: [], expires: Date.now() + HOUR })
+  visits.set(id, { turns: [turn], audio: [], expires: Date.now() + HOUR, touched: Date.now() })
   questionAudio(id, 0).catch(() => {})
   return { session: id, questions: 1, turn }
 }
@@ -273,6 +291,7 @@ export function beginVisit() {
 export async function answerVisit(id: string, n: number, audio: Buffer, type: string): Promise<TurnView | null> {
   const visit = visits.get(id)
   if (!visit) throw new Problem(404, 'unknown-session')
+  visit.touched = Date.now()
   // The second answer has no follow-up, so it isn't sent anywhere.
   if (n > 0) return null
   return visit.work ??= (async () => {

@@ -10,7 +10,7 @@ export function Missing() {
         <p className="body-lg">The link may be old or mistyped. You can find everything from the home page.</p>
         <div className="setup-actions">
           <ButtonLink href="/" variant="inverse" size="xl">Go to the home page</ButtonLink>
-          <ButtonLink href="/docs" size="xl">Search the docs</ButtonLink>
+          <ButtonLink href="/docs" size="xl">Read the help pages</ButtonLink>
         </div>
       </div>
       <Scene chapter="exchange" />

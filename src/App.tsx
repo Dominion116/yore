@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { BookPage } from './pages/BookPage'
 import { ChapterPage } from './pages/ChapterPage'
 import { docAt } from './content/docs'
+import { gone } from './content/gone'
 import { DocsPage } from './pages/DocsPage'
 import { Design } from './pages/Design'
 import { loadAccount, refreshAccount, useAccount } from './family/store'
@@ -19,7 +20,8 @@ import { Waking } from './ui/Waking'
 import { AppShell } from './family/parts'
 
 export function App() {
-  const path = usePath().replace(/(.)\/+$/, '$1')
+  const address = usePath().replace(/(.)\/+$/, '$1')
+  const path = gone.has(address) ? '/404' : address
   const isInterview = path === '/app/try' || path.startsWith('/app/session/')
   const isFamily = path === '/app' || path === '/app/family'
   const storyCode = path.startsWith('/app/story/') ? path.slice('/app/story/'.length) : null
@@ -37,8 +39,7 @@ export function App() {
   const signedIn = family !== null
   useEffect(() => applyMeta(path, signedIn), [path, signedIn])
   if (isInterview) return <InterviewPage path={path} />
-  // The sample book is public, so it never waits for the server.
-  if ((path === '/app/new' || isFamily || (storyCode !== null && storyCode !== 'tom')) && status !== 'ready') {
+  if ((path === '/app/new' || isFamily || storyCode !== null) && status !== 'ready') {
     return <AppShell><Waking key={status === 'failed' ? 'failed' : 'waking'} failed={status === 'failed'} onRetry={() => void loadAccount()} /></AppShell>
   }
   if (path === '/app/new') return <Setup />

@@ -12,7 +12,7 @@ const steps = [
   { day: 'Day 1', minutes: totalAfter(1), what: 'first session', text: 'Yore asks about one part of life, then listens.' },
   { day: 'Day 8', minutes: totalAfter(2), what: 'second session', text: 'Yore opens with a detail from last time.' },
   { day: 'Day 15', minutes: totalAfter(3), what: 'first chapter', text: 'Yore writes the chapter and cuts the audio.' },
-  { day: 'Day 50', minutes: totalMinutes, what: 'eighth session', text: 'The family has two chapters to hear.' },
+  { day: 'Day 50', minutes: totalMinutes, what: 'eighth session', text: 'The family has a growing book to hear.' },
 ]
 
 export function Steps() {
@@ -127,15 +127,14 @@ export function Conversation() {
 }
 
 export function Sample() {
-  const [chapterId, setChapterId] = useState(chapters[0].id)
-  const chapter = chapters.find((c) => c.id === chapterId)!
+  const chapter = chapters[0]
   const { index, playing, playFrom, pause } = useNarration(chapter.lines)
   const line = chapter.lines[index]
   const stage = useRef<HTMLDivElement>(null)
 
   return (
-    <section id="sample" className="sample-section" aria-labelledby="sample-title">
-      <h2 id="sample-title" className="sr-only">You can hear a sample chapter.</h2>
+    <section id="example" className="sample-section" aria-labelledby="example-title">
+      <h2 id="example-title" className="sr-only">You can hear an example chapter.</h2>
       <div
         ref={stage}
         className="sample"
@@ -146,12 +145,10 @@ export function Sample() {
       >
         <Harbour />
         <div className="sample-list">
-          {chapters.map((c) => (
-            <button key={c.id} type="button" className="sample-card" aria-pressed={c.id === chapterId} onClick={() => setChapterId(c.id)}>
-              <span className="sample-thumb" data-chapter={c.number}><Waveform seed={c.number} bars={12} active={playing && c.id === chapterId} /></span>
-              <span><span className="mono subtle">Chapter {c.number}</span><span className="title-sm">{c.title}</span><span className="caption subtle">{c.teaser}</span></span>
-            </button>
-          ))}
+          <Link href={`/app/book/${chapter.id}`} className="sample-card">
+            <span className="sample-thumb" data-chapter={chapter.number}><Waveform seed={chapter.number} bars={12} active={playing} /></span>
+            <span><span className="mono subtle">An example chapter</span><span className="title-sm">{chapter.title}</span><span className="caption subtle">{chapter.teaser}</span></span>
+          </Link>
         </div>
         <Tom speaking={playing && line.who === 'tom'} />
         <div className="sample-foot">
@@ -163,7 +160,7 @@ export function Sample() {
             {chapter.lines.map((l, i) => <button key={i} type="button" data-who={l.who} data-past={i <= index} aria-current={i === index || undefined} aria-label={`Play from line ${i + 1}`} onClick={() => playFrom(i)}><i /></button>)}
           </div>
           <div className="sample-name">
-            <div><p className="title">Tom Whelan</p><p className="body-sm sample-note">He is a fictional demo storyteller. Computer voices read this preview aloud. <Link href={`/app/book/${chapter.id}`} className="link link-tall">Read this chapter.</Link></p></div>
+            <div><p className="title">Tom Whelan</p><p className="body-sm sample-note">Computer voices read this example aloud. <Link href={`/app/book/${chapter.id}`} className="link link-tall">Read this chapter.</Link></p></div>
             <button type="button" className="sample-play mono" onClick={() => (playing ? pause() : playFrom(index))}>
               <Icon name={playing ? 'pause' : 'play'} />{playing ? 'Pause' : 'Play'}
             </button>
@@ -179,8 +176,8 @@ export function Traced() {
   return (
     <section className="section container" aria-labelledby="traced-title">
       <div className="split-head">
-        <h2 id="traced-title" className="display-md">Nothing in the book<br /> is made up.</h2>
-        <p className="subtle">Every sentence leads back to something the storyteller said. Choose a sentence to see where it came from.</p>
+        <h2 id="traced-title" className="display-md">Every paragraph starts<br /> with something they said.</h2>
+        <p className="subtle">AI can still make mistakes, so you can always play the recording. Choose a sentence to see where it came from.</p>
       </div>
       <div className="trace">
         <div className="trace-page">
@@ -207,7 +204,7 @@ export function Traced() {
 const folders = [
   { id: 'recordings', files: ['Session 1, answer 1', 'Session 1, answer 2', 'Session 2, answer 1'] },
   { id: 'transcripts', files: ['Session 1', 'Session 2', 'Session 3'] },
-  { id: 'chapters', files: ['The harbour years', 'The night shift'] },
+  { id: 'chapters', files: ['The harbour years, words', 'The harbour years, audiobook'] },
 ]
 
 export function Keeps() {
@@ -249,7 +246,7 @@ export function Keeps() {
 }
 
 const promises = [
-  ['The voice is always real.', 'Yore never clones a voice. You hear the storyteller’s own recordings, with a narrator in between.'],
+  ['The voice is always real.', 'Yore never copies a voice. You hear the storyteller’s own recordings, with a narrator in between.'],
   ['The pages are private.', 'There is no public feed. Only people with your family’s passcode can open its book.'],
   ['The stories belong to you.', 'We claim no ownership of what your family records, and you can delete a story from your family page.'],
   ['Some subjects can stay closed.', 'You can list topics to avoid, and the storyteller can skip a question or stop at any time.'],

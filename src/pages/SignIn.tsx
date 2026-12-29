@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { codeOf, explain } from '../api'
 import { AppShell } from '../family/parts'
-import { openSample, signIn } from '../family/store'
+import { signIn } from '../family/store'
 import { navigate } from '../router'
 import { Button, ButtonLink, Choice, Field } from '../ui/kit'
 
@@ -43,7 +43,7 @@ export function SignIn() {
         </form>
         <div className="signin-other">
           <div><p className="title-sm">You don’t have a family yet.</p><ButtonLink href="/app/new" size="lg">Start a story</ButtonLink></div>
-          <div><p className="title-sm">You only want to look around.</p><Button size="lg" onClick={() => { openSample(); navigate('/app/family') }}>Open the sample family</Button></div>
+          <div><p className="title-sm">You were invited to tell your stories.</p><p>Open the link you were sent. You don’t need a passcode.</p></div>
         </div>
         <p className="body-sm subtle">If nobody has the passcode, someone who is still signed in can make a new one.</p>
       </div>

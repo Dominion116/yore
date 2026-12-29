@@ -44,7 +44,6 @@ export function ChapterAudio({ chapter }: { chapter: BookChapter }) {
           {chapter.lines.map((l, i) => <button key={i} type="button" data-who={l.who} data-past={i <= index} aria-current={i === index || undefined} aria-label={`Play from line ${i + 1}`} onClick={() => playFrom(i)}><i /></button>)}
         </div>
       </div>
-      <p className="caption subtle">Tom is fictional, so computer voices read this chapter. A family’s audiobook uses the storyteller’s own recordings.</p>
     </section>
   )
 }

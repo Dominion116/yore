@@ -1,8 +1,10 @@
-/* The question a visitor is asked, and Tom's sample session. */
+/* What Yore says at the start, and the question a visitor is asked. */
+
+/** Yore says this aloud before the first question. */
+export const howTo = 'Before we start, here is how it works. When you are ready to answer, press the big blue button and start talking. When you have finished, press it again. Take all the time you need. Here is the first question.'
 
 export type Step = { kind: 'question' | 'followUp'; text: string }
 export type Script = {
-  id: 'try' | 'session'
   title: string
   intro: string
   notes: string[]
@@ -17,31 +19,12 @@ const pair = (question: string, followUp: string): Step[] => [
 ]
 
 export const tryScript: Script = {
-  id: 'try',
   title: 'May Yore ask you about your childhood?',
-  intro: 'You will hear two short questions. It takes about two minutes, and you can stop whenever you like.',
+  intro: 'Yore will ask you two short questions. Press one button and talk. It takes about two minutes, and you can stop whenever you like.',
   notes: [
     'Yore listens to your first answer so that it can ask about it, and doesn’t keep the recording.',
-    'You can play your answers back until you close this page.',
+    'You can listen to your answers until you close this page. Nothing is saved.',
   ],
   limit: 90,
   steps: pair('What could you see from your bedroom window when you were small?', 'Who else would have known that view?'),
-}
-
-/** Tom's ninth session. The first question picks up the last thing he talked about. */
-export const tomScript: Script = {
-  id: 'session',
-  title: 'Hello, Tom.',
-  intro: 'Last time you talked about Mrs Doyle’s house. There are four questions today, and you can skip any of them.',
-  notes: [
-    'This is a sample session for a fictional storyteller, so the follow-ups were written in advance.',
-    'Recordings stay in this browser tab. They are gone when you close the page.',
-  ],
-  limit: 300,
-  steps: [
-    ...pair('Last time you said Mrs Doyle stood outside the bathroom with a watch. What else did she keep count of?', 'What did the other lodgers make of her?'),
-    ...pair('What did your room at Mrs Doyle’s look like?', 'Which of those things did you bring from home?'),
-    ...pair('Where did you go on your first free day in Liverpool?', 'Who did you tell about it afterwards?'),
-    ...pair('When did Liverpool start to feel like home?', 'What did you still miss about Cobh?'),
-  ],
 }

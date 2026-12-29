@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { codeOf, explain } from '../api'
 import { hush, say, warmUp } from '../art/voice'
+import { howTo } from '../content/interviews'
 import { Icon } from '../ui/Icon'
 import { Button, ButtonLink, Choice, Dialog } from '../ui/kit'
 import type { Driver, Next, Turn } from './drivers'
@@ -12,12 +13,12 @@ type Phase = 'intro' | 'starting' | 'question' | 'thinking' | 'stuck' | 'ended'
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`
 
 const troubles: Record<Trouble, string> = {
-  blocked: 'Your browser is blocking the microphone. Allow it in the address bar or your browser settings, then press the button again.',
-  missing: 'Yore can’t find a microphone. Connect one, then press the button again.',
-  unsupported: 'This browser can’t record sound. Open this page in an up-to-date Chrome, Safari, Edge or Firefox.',
-  failed: 'The microphone didn’t start. Close any other app that is using it, then press the button again.',
-  short: 'That was too short to keep. Press the button, talk, then press it again when you have finished.',
-  silent: 'Yore couldn’t hear anything. Check that your microphone isn’t muted, then try again.',
+  blocked: 'Yore isn’t allowed to use the microphone yet. Press the button again and choose “Allow”. If nothing appears, look for a small padlock or microphone at the top of the screen, or ask someone to help you.',
+  missing: 'Yore can’t find a microphone. Phones and tablets have one built in, so try opening your link on one of those.',
+  unsupported: 'Yore can’t record here. Try opening your link on another phone, tablet or computer.',
+  failed: 'The microphone didn’t start. If you are on a phone call, end it first. Then press the button again.',
+  short: 'That was too short to keep. Press the button once, talk, then press it again when you have finished.',
+  silent: 'Yore couldn’t hear anything. Move a little closer, then press the button and try again.',
 }
 
 /** The bare page used by the interview, with no site navigation to press by accident. */
@@ -76,7 +77,8 @@ export function Interview({ driver }: { driver: Driver }) {
     }
     setTurns((all) => [...all, next])
     setPhase('question')
-    if (aloud) say(next.text, next.audio)
+    // The button is explained once, before the first question.
+    if (aloud) say(...(next.n === 0 ? [{ text: howTo, audio: '/api/how-to.mp3' }] : []), next)
   }
 
   /** Waits for the next question. If Yore can't be reached, nothing is lost and the same step can be tried again. */
@@ -142,6 +144,7 @@ export function Interview({ driver }: { driver: Driver }) {
     if (recording) void leave('done')
     else {
       hush()
+      driver.here()
       void start()
     }
   }
@@ -194,10 +197,10 @@ export function Interview({ driver }: { driver: Driver }) {
       <main id="main" tabIndex={-1} className="iv-main">
         <div className="iv-question" aria-live="polite">
           {thinking ? <h1 className="display-md iv-thinking">Yore is thinking…</h1>
-            : stuck ? <h1 className="display-md">{lost ? 'This session has ended.' : clips[turn.n] ? 'Your answer hasn’t reached Yore yet.' : 'Yore has lost the connection.'}</h1>
+            : stuck ? <h1 className="display-md">{lost ? 'This session has ended.' : clips[turn.n] ? 'Your answer hasn’t been sent yet.' : 'Yore has lost the connection.'}</h1>
             : (
               <>
-                {turn.kind === 'followUp' && <p className="body-sm subtle">Yore has a follow-up.</p>}
+                {turn.kind === 'followUp' && <p className="body-sm subtle">Yore would like to hear a little more.</p>}
                 <h1 key={turn.n} className="display-md">{turn.text}</h1>
               </>
             )}
@@ -211,12 +214,12 @@ export function Interview({ driver }: { driver: Driver }) {
         </div>
         <div className="iv-foot">
           <p className="iv-status" role="status" data-trouble={trouble !== null || stuck}>
-            {stuck ? (lost ? 'It was left open for too long. You can listen back to today’s answers on the next page.' : `${problem}${clips[turn.n] ? ' Your recording is still in this tab, so keep it open.' : ''}`)
+            {stuck ? (lost ? 'It was left open for too long. You can listen back to today’s answers on the next page.' : `${problem}${clips[turn.n] ? ' Your answer is safe, so keep this page open.' : ''}`)
               : trouble ? troubles[trouble]
               : thinking ? (clips[turn.n] ? 'Yore is listening to your answer. This takes a few seconds.' : 'The next question is on its way.')
-              : status === 'asking' ? 'Your browser may ask to use the microphone. Please allow it.'
-              : recording ? (left <= 15 ? 'There are a few seconds left.' : 'Yore is listening. Take as long as you need.')
-              : 'Press the button when you are ready to talk.'}
+              : status === 'asking' ? 'You may be asked if Yore can use the microphone. Please choose “Allow”.'
+              : recording ? (left <= 15 ? 'There are a few seconds left.' : 'Yore is listening. Press the button again when you have finished.')
+              : 'Press the blue button when you are ready to talk.'}
           </p>
           <p className="iv-clock mono" aria-hidden={!recording}>{recording ? clock(seconds) : ''}</p>
           <div className="iv-actions">
@@ -224,7 +227,7 @@ export function Interview({ driver }: { driver: Driver }) {
               ? <Button size="xl" variant="inverse" icon={lost ? undefined : 'retry'} onClick={() => (lost ? setPhase('ended') : retry.current())}>{lost ? 'Continue' : 'Try again'}</Button>
               : (
                 <>
-                  <Button size="xl" variant="ghost" disabled={thinking || recording} onClick={() => say(turn.text, turn.audio)}>Hear it again</Button>
+                  <Button size="xl" variant="ghost" disabled={thinking || recording} onClick={() => say(turn)}>Hear it again</Button>
                   <Button size="xl" disabled={thinking} onClick={() => void leave('skip')}>{recording ? 'Move on' : 'Skip this one'}</Button>
                 </>
               )}
@@ -259,9 +262,9 @@ function Ending({ driver, answers, onRemove, onAgain }: { driver: Driver; answer
 
   const title = removed ? 'Your recordings are deleted.' : answers.length ? 'Thank you for telling that story.' : 'Nothing was recorded this time.'
   const text = removed
-    ? (removed.archived ? 'Yore has deleted its copies. Some had already gone to Box, and we have to delete those by hand.' : 'Nothing you said has been kept.')
+    ? (removed.archived ? 'Yore has deleted its recordings. A second copy had already been made, and we have to delete that one by hand.' : 'Nothing you said has been kept.')
     : answers.length
-      ? `You talked for ${total < 60 ? `${Math.max(1, Math.round(total))} seconds` : `${Math.round(total / 60)} ${Math.round(total / 60) === 1 ? 'minute' : 'minutes'}`}. You can listen back before you go.`
+      ? `You talked for ${total < 60 ? `${Math.max(1, Math.round(total))} seconds` : `${Math.round(total / 60)} ${Math.round(total / 60) === 1 ? 'minute' : 'minutes'}`}. ${withFamily ? 'Your family can hear it now, so you can close this page.' : 'You can listen to it before you go.'}`
       : 'That is fine. You can begin again whenever it suits you.'
 
   return (
@@ -280,7 +283,7 @@ function Ending({ driver, answers, onRemove, onAgain }: { driver: Driver; answer
           <Button size="xl" onClick={() => (answers.length && !withFamily ? setAsking('again') : onAgain())}>{withFamily && answers.length ? 'Record another session' : 'Begin again'}</Button>
           {answers.length > 0 && <Button size="xl" variant="ghost" disabled={deleting} onClick={() => setAsking('delete')}>{deleting ? 'Yore is deleting them…' : 'Delete my recordings'}</Button>}
         </div>
-        {answers.length > 0 && <p className="body-sm subtle">{withFamily ? 'Your recordings are saved for your family. If you would rather they weren’t, delete them within ten minutes, before copies go to Box.' : 'Your recordings are only in this tab. They are deleted when you leave or close this page.'}</p>}
+        {answers.length > 0 && <p className="body-sm subtle">{withFamily ? 'If you would rather not keep these answers, press “Delete my recordings”. If you wait longer than ten minutes, a second copy will have been made, and we have to delete that one by hand.' : 'Your recordings are only on this page. They are deleted when you leave it or close it.'}</p>}
         <Dialog open={asking !== null} onClose={() => setAsking(null)} title={asking === 'again' ? 'Do you want to begin again?' : 'Do you want to delete your recordings?'} description={withFamily ? 'This deletes today’s recordings and everything Yore learned from them. You can’t undo it.' : 'This deletes every answer on this page. You can’t undo it.'}>
           <div className="dialog-actions">
             <Button size="lg" onClick={() => setAsking(null)}>Keep my recordings</Button>

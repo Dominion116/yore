@@ -1,14 +1,13 @@
 import { useState } from 'react'
-import { ChapterAudio, Said, Scene } from '../book/parts'
-import { book, chapterById, passage, sessionRange, whereSaid, type BookChapter } from '../content/book'
+import { ChapterAudio, Said } from '../book/parts'
+import { chapterById, passage, sessionRange, whereSaid, type BookChapter } from '../content/book'
 import { AppShell, CopyRow } from '../family/parts'
 import type { Family } from '../family/store'
-import { Link } from '../router'
 import { FamilyChapter } from './FamilyChapter'
-import { Badge, Button, ButtonLink, Dialog } from '../ui/kit'
+import { Button, ButtonLink, Dialog } from '../ui/kit'
 
 /**
- * /app/book/:id, a chapter that anyone with the link can read. Tom's sample chapters are part of the site,
+ * /app/book/:id, a chapter that anyone with the link can read. The example chapter is part of the site,
  * and any other address is looked up on the server.
  */
 export function ChapterPage({ id, family }: { id: string; family: Family | null }) {
@@ -21,10 +20,9 @@ export function ChapterPage({ id, family }: { id: string; family: Family | null 
 function Chapter({ chapter }: { chapter: BookChapter }) {
   const [open, setOpen] = useState<number | null>(0)
   const [sharing, setSharing] = useState(false)
-  const other = book.find((c) => c.id !== chapter.id)!
   const url = `${location.origin}/app/book/${chapter.id}`
   const send = () => {
-    navigator.share({ title: chapter.title, text: `This is a chapter from Tom Whelan’s book, “${chapter.title}”.`, url })
+    navigator.share({ title: chapter.title, text: `This is an example chapter from Yore, “${chapter.title}”.`, url })
       // Closing the share sheet is not an error, and the copy button is still there.
       .catch(() => {})
   }
@@ -32,10 +30,9 @@ function Chapter({ chapter }: { chapter: BookChapter }) {
     <article className="chapter">
       <header className="chapter-head">
         <div className="app-head">
-          <p className="body-sm"><Link href="/app/story/tom" className="link link-tall">Tom Whelan’s book</Link></p>
+          <p className="title-sm">This is an example chapter.</p>
           <h1 className="display-xl">{chapter.title}</h1>
-          <p className="body-lg">This is chapter {chapter.number}. Tom told it, and Yore wrote it down from {sessionRange(chapter)}.</p>
-          <div><Badge tone="neutral">Fictional demo storyteller</Badge></div>
+          <p className="body-lg">Tom Whelan is made up, and computer voices read this chapter. A real chapter plays the storyteller’s own voice, with a narrator in between.</p>
         </div>
         <Button size="xl" icon="link" onClick={() => setSharing(true)}>Share this chapter</Button>
       </header>
@@ -43,7 +40,7 @@ function Chapter({ chapter }: { chapter: BookChapter }) {
       <ChapterAudio chapter={chapter} />
 
       <div className="chapter-text">
-        <p className="body-sm subtle chapter-hint">Every paragraph comes from something Tom said. Open its source to read his exact words.</p>
+        <p className="body-sm subtle chapter-hint">Yore wrote this from {sessionRange(chapter)}. Every paragraph starts with something Tom said, so open its source to read and hear his exact words.</p>
         {chapter.paragraphs.map((p, i) => {
           const isOpen = open === i
           const from = p.from.map(passage)
@@ -58,7 +55,6 @@ function Chapter({ chapter }: { chapter: BookChapter }) {
                   {isOpen && from.map((s) => (
                     <div key={s.id} className="source-said">
                       <Said passage={s} />
-                      <Link href={`/app/story/tom?view=recordings#said-${s.id}`} className="link body-sm">Open session {s.session}</Link>
                     </div>
                   ))}
                 </div>
@@ -68,16 +64,10 @@ function Chapter({ chapter }: { chapter: BookChapter }) {
         })}
       </div>
 
-      <nav className="chapter-next" aria-label="Chapters">
-        <Link href={`/app/book/${other.id}`} className="chapter-card">
-          <Scene chapter={other.id} />
-          <span className="chapter-words">
-            <span className="body-sm subtle">{other.number > chapter.number ? 'Read the next chapter' : 'Read the chapter before this'}</span>
-            <span className="headline">{other.title}</span>
-            <span>{other.teaser}</span>
-          </span>
-        </Link>
-      </nav>
+      <section className="chapter-end" aria-labelledby="end-title">
+        <h2 id="end-title" className="headline">Whose stories would you like to keep?</h2>
+        <div><ButtonLink href="/app/new" variant="inverse" size="xl">Start a story</ButtonLink></div>
+      </section>
 
       <Dialog open={sharing} onClose={() => setSharing(false)} title="Share this chapter" description="Anyone with this link can read and hear the chapter. They can’t open the rest of a family’s stories.">
         <CopyRow label="Chapter link" value={url} copyLabel="Copy the link" />

@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, codeOf } from '../api'
-import { tomScript, tryScript } from '../content/interviews'
+import { tryScript } from '../content/interviews'
 import { Interview, InterviewShell } from '../interview/Interview'
-import { scripted, storyteller, visit, type Driver, type Invitation } from '../interview/drivers'
+import { storyteller, visit, type Driver, type Invitation } from '../interview/drivers'
 import { ButtonLink } from '../ui/kit'
 import { Waking } from '../ui/Waking'
 
 /** /app/try and /app/session/:code. */
 export function InterviewPage({ path }: { path: string }) {
   const code = path.startsWith('/app/session/') ? path.slice('/app/session/'.length) : null
-  const driver = useMemo(() => (code === null ? visit(tryScript) : code === 'tom' ? scripted(tomScript) : null), [code])
+  const driver = useMemo(() => (code === null ? visit(tryScript) : null), [code])
   if (driver) return <Interview key={path} driver={driver} />
   return <Storyteller key={path} code={code!} />
 }

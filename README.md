@@ -9,7 +9,7 @@
 
 [**Open Yore**](https://yore-busgz.sprites.app) • [Test it yourself](#test-it-yourself) • [How it works](#how-it-works) • [Why it runs on a Sprite](#why-it-runs-on-a-sprite) • [Run it on your computer](#run-it-on-your-computer)
 
-![The Yore home page, showing the headline and a sample storyteller's book](./docs/images/home.png)
+![The Yore home page, showing the headline and three choices for where to start](./docs/images/home.png)
 
 </div>
 
@@ -39,6 +39,8 @@ We built Yore for Fly.io's Hack-mas 2026.
 
 Open **https://yore-busgz.sprites.app** on a phone or a computer. You don't need an account. If nobody has used Yore for a while, the first page can take a little longer to open while the server wakes up.
 
+The home page asks what brings you there, so everyone has one clear place to start.
+
 **If you only have two minutes,** do tests 1 and 2.
 
 | Test | Who you are | Time | Microphone |
@@ -55,7 +57,7 @@ Open **https://yore-busgz.sprites.app** on a phone or a computer. You don't need
 
 ### Test 1: You are just looking
 
-1. Open [chapter 1 of the sample book](https://yore-busgz.sprites.app/app/book/harbour).
+1. Open [the example chapter](https://yore-busgz.sprites.app/app/book/harbour).
 2. Press **Listen**.
 3. Under the second paragraph, choose "Session 1, 02:05 and Session 2, 00:31".
 
@@ -63,12 +65,12 @@ Open **https://yore-busgz.sprites.app** on a phone or a computer. You don't need
 
 <img src="./docs/images/chapter.png" alt="A chapter with one paragraph highlighted and the storyteller's exact words beside it" width="720" />
 
-Tom, the man in this book, is made up. Computer voices read his book. A real family's audiobook uses the storyteller's own recordings.
+Tom, the man in this chapter, is made up, and computer voices read it. A real family's audiobook uses the storyteller's own recordings.
 
 ### Test 2: You want to try one question
 
 1. Open [Try an interview](https://yore-busgz.sprites.app/app/try) and press **Begin the interview**.
-2. Press **Start talking** and allow the microphone. Say two or three sentences about what you could see from your childhood bedroom window. Mention something specific, such as a neighbour's dog.
+2. Yore explains the button aloud, then asks a question. Press **Start talking** and allow the microphone. Say two or three sentences about what you could see from your childhood bedroom window. Mention something specific, such as a neighbour's dog.
 3. Press **I've finished**.
 
 **You should hear** Yore ask about something you just said. Yore doesn't keep these recordings. You can do this three times an hour.
@@ -170,13 +172,13 @@ Yore reaches Deepgram, Claude, Pinecone and Box through Sprites connectors.
 
 ### How we keep it honest
 
-AI can make things up, which would spoil a family's history. So Yore checks its own work:
+Every paragraph starts with something the storyteller said. AI can still make mistakes, so you can always play the recording. Yore also checks its own work:
 
 - **Every paragraph needs proof.** If the quote behind a paragraph isn't in the storyteller's own words, Yore throws the paragraph away.
 - **Every sentence is checked again.** Claude looks for sentences the storyteller's words don't support, and Yore removes them.
 - **Yore never copies a voice.** You hear the storyteller's real recordings, or a narrator who is clearly someone else.
 
-AI can still make mistakes, and a name may be spelled wrongly. The family can correct a name once, and Yore fixes it everywhere and remembers it for later sessions. The recording is always there to check.
+These checks catch a lot, but they can't catch everything. If a name is spelled wrongly, the family can correct it once. Yore then fixes it everywhere and remembers it for later sessions.
 
 ## Why it runs on a Sprite
 
@@ -185,6 +187,7 @@ AI can still make mistakes, and a name may be spelled wrongly. The family can co
 | Somewhere to keep recordings for months | Its files stay there, even while it sleeps |
 | A way to cut and join sound | It is a full computer, so it can run a sound editor called ffmpeg |
 | Long quiet gaps, because families talk once a week | It sleeps between visits and wakes when someone opens a link |
+| Time to finish a chapter after everyone has left | Yore can ask it to stay awake until the work is done, and then let it sleep |
 | Safety for private recordings | Connectors hold the secret keys, so they are never stored beside the recordings |
 
 ## Privacy
@@ -219,6 +222,7 @@ On your computer, Yore uses stand-ins for Deepgram, Claude, Pinecone and Box. Yo
 |---|---|
 | `npm start` | Runs the finished app on port 8080 |
 | `npm run dev` | Shows your changes to the pages as you make them. Keep `npm start` running in another window |
+| `npm test` | Tests the finished app, so run `npm run build` first |
 | `npm run typecheck` | Checks the code for type errors |
 | `npm run build` | Checks the code, then builds the pages and the server |
 
@@ -259,7 +263,7 @@ src/          The pages people see
 ├── family/     Sign-in, setup and sharing
 ├── book/       The chapter player and the sources
 ├── docs/       The parts that make up the help pages
-├── content/    Questions, the sample book, help pages and policies
+├── content/    Questions, the example chapter, help pages and policies
 ├── art/        Drawings and voices
 ├── ui/         Buttons, forms and icons
 └── styles/     Colours, sizes and layout
@@ -271,8 +275,10 @@ server/       The part that does the work
 ├── spellings.ts   Corrected names
 ├── services.ts    Deepgram, Claude, Pinecone and Box
 ├── jobs.ts        Work that can wait or be tried again
+├── awake.ts       Keeps the Sprite awake until that work is done
 ├── db.ts          The database
 └── site.ts        Sends the pages to the browser
+tests/        The automatic tests
 scripts/
 └── deploy.sh      Puts Yore on its Sprite
 ```

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib'
 import type { FastifyReply, FastifyRequest } from 'fastify'
+import { gone } from '../src/content/gone'
 
 type Page = { type: string; cache: string; body: Buffer; br?: Buffer; gzip?: Buffer }
 
@@ -45,9 +46,8 @@ export function loadSite(folder: string) {
 
   /** The same rules as `_redirects`, for private pages whose addresses aren't known in advance. */
   const find = (path: string) => {
-    if (path.startsWith('/shell-')) return undefined
+    if (path.startsWith('/shell-') || gone.has(path)) return undefined
     if (path.startsWith('/app/session/')) return pages.get('/shell-session')
-    if (path === '/app/story/tom') return pages.get('/shell-sample') ?? pages.get(path)
     if (path.startsWith('/app/story/')) return pages.get('/shell-story')
     if (path.startsWith('/app/book/')) return pages.get(path) ?? pages.get('/shell-chapter')
     return path === '/404' ? undefined : pages.get(path)

@@ -64,7 +64,7 @@
 .cover::before { content: ''; position: absolute; inset: 0 auto 0 0; z-index: 1; width: 4%; background: rgb(0 0 0 / 0.12); }
 .cover svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cover-title { position: absolute; inset: 0 0 auto; padding: 10% 10% 3%; background: inherit; font: 400 14cqw/1.02 var(--font-display); letter-spacing: -0.03em; overflow-wrap: anywhere; text-wrap: balance; }
-.cover-facts { position: absolute; inset: auto 0 0; display: grid; gap: 2px; padding: 5% 10% 8%; background: inherit; font-size: max(4cqw, 8px); line-height: 1.4; }
+.cover-facts { position: absolute; inset: auto 0 0; display: grid; gap: 2px; padding: 5% 10% 8%; background: inherit; font-size: 16px; line-height: 1.4; }
 [data-period='childhood'] { background: var(--data-childhood); }
 [data-period='school'] { background: var(--data-school); }
 [data-period='work'] { background: var(--data-work); }
@@ -85,7 +85,7 @@
 .stories { display: grid; }
 .story { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: start; gap: 20px; padding-block: 28px; border-block-start: 1px solid var(--color-hairline-strong); }
 .story:last-child { border-block-end: 1px solid var(--color-hairline-strong); }
-.story-cover .cover-facts { display: none; }
+.story-cover .cover-facts, .book-cover .cover-facts { display: none; }
 .cover-facts:empty { display: none; }
 .story-body { display: grid; gap: 12px; min-width: 0; }
 .story-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -129,8 +129,6 @@
 .book-about h1 { overflow-wrap: anywhere; }
 .book-about > p { max-width: 56ch; }
 .book-about .share { max-width: 520px; }
-.book-facts { display: flex; flex-wrap: wrap; gap: 16px 40px; }
-.book-facts dd { margin: 0; }
 .book-body { display: grid; gap: 32px; }
 .book-body > [role='tabpanel'] { min-width: 0; }
 @media (min-width: 900px) {
@@ -174,6 +172,7 @@
 .player-words { display: grid; align-content: start; gap: 4px; min-height: 98px; }
 .player[role='alert'] .player-words { min-height: 0; }
 .player .sample-lines { width: 100%; }
+.player .sample-lines button { height: 44px; }
 .chapter-text { display: grid; gap: 28px; }
 .chapter-hint { max-width: 48ch; }
 .paragraph { display: grid; gap: 4px; }
@@ -184,17 +183,16 @@
 .source-toggle { min-height: 44px; padding-block: 8px; color: var(--color-ink-subtle); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--color-hairline-strong); }
 .source-toggle[aria-expanded='true'] { color: var(--color-ink-strong); }
 @media (hover: hover) { .source-toggle:hover { color: var(--color-ink-strong); text-decoration-color: currentColor; } }
-.source-said { display: grid; justify-items: start; gap: 4px; padding-block: 12px; border-block-start: 1px solid var(--color-hairline-strong); font-size: 14px; line-height: 20px; }
+.source-said { display: grid; justify-items: start; gap: 4px; padding-block: 12px; border-block-start: 1px solid var(--color-hairline-strong); }
 .link-tall, .source-said .link { display: inline-flex; align-items: center; min-height: 32px; }
 @media (pointer: coarse) { .link-tall, .source-said .link { min-height: 44px; } }
-.chapter-next { padding-block-start: 40px; border-block-start: 1px solid var(--color-hairline-strong); }
+.chapter-end { display: grid; justify-items: start; gap: 20px; padding-block-start: 40px; border-block-start: 1px solid var(--color-hairline-strong); }
 .chapter-waiting { display: grid; gap: 16px; max-width: 680px; }
 @media (min-width: 768px) {
   .chapter > section > .scene, .chapter > div > .scene { aspect-ratio: auto; height: clamp(300px, 34vw, 440px); }
   .player { grid-template-columns: auto minmax(0, 1fr) 220px; gap: 24px; }
   .player-words { min-height: 72px; }
   .player[role='alert'] { grid-template-columns: minmax(0, 1fr) auto; }
-  .chapter-next .chapter-card { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 32px; }
 }
 @media (min-width: 900px) {
   .chapter { gap: 56px; }
@@ -219,3 +217,21 @@ dialog .list-entry { grid-template-columns: 1fr; flex-direction: column; align-i
 .correct-hint p { flex: 1 1 320px; max-width: 60ch; }
 .chapter-fix { display: grid; justify-items: start; gap: 12px; padding-block-start: 40px; border-block-start: 1px solid var(--color-hairline-strong); }
 .chapter-fix p { max-width: 56ch; }
+
+/*
+ * Storytellers and organisers may be older, so nothing in the app is smaller than 16px, and buttons are at least
+ * 48px high. This is larger than design.md asks for. The rest of the site keeps the sizes in base.css.
+ */
+.app, .iv { --color-ink-subtle: #4d4d4d; }
+:is(.app, .iv) :is(.body-sm, .label, .caption, .mono, .badge) { font-size: 16px; line-height: 24px; }
+:is(.app, .iv) .title-sm { font-size: 18px; line-height: 24px; }
+:is(.app, .iv) .body-lg { font-size: 20px; line-height: 30px; }
+:is(.app, .iv) :is(.btn-sm, .btn-md, .btn-lg) { min-height: 48px; padding: 11px 20px; font-size: 16px; line-height: 24px; }
+:is(.app, .iv) .btn-xl { min-height: 56px; padding: 15px 28px; font-size: 18px; line-height: 24px; }
+:is(.app, .iv) :is(.control-checkbox, .control-radio) { width: 24px; height: 24px; }
+:is(.app, .iv) .control-checkbox:checked::before { width: 13px; height: 7px; }
+:is(.app, .iv) .control-switch { width: 48px; height: 28px; }
+:is(.app, .iv) .control-switch::before { width: 24px; height: 24px; }
+:is(.app, .iv) .control-switch:checked::before { translate: 20px 0; }
+.app .input { font-size: 18px; }
+.app .link-tall { min-height: 44px; }

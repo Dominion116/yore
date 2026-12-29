@@ -3,7 +3,7 @@ import { explain } from '../api'
 import { BookCover } from '../art/BookCover'
 import { lifePeriod } from '../content/periods'
 import { AppShell, CopyRow, ShareLink } from '../family/parts'
-import { changePasscode, minutes, possessive, removeStory, sampleFamily, signOut, type Family, type Story } from '../family/store'
+import { changePasscode, minutes, possessive, removeStory, signOut, type Family, type Story } from '../family/store'
 import { navigate } from '../router'
 import { Badge, Button, ButtonLink, Dialog } from '../ui/kit'
 
@@ -15,7 +15,6 @@ export function FamilyHome({ family }: { family: Family }) {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const sample = family === sampleFamily
 
   /** Does something on the server, and says so if it fails. */
   const attempt = async (work: () => Promise<unknown>) => {
@@ -31,14 +30,14 @@ export function FamilyHome({ family }: { family: Family }) {
   const leave = () => attempt(async () => { await signOut(); navigate('/app') })
   const alert = problem && <p className="iv-alert body-sm" role="alert">{problem}</p>
   return (
-    <AppShell action={<Button variant="ghost" size="lg" disabled={busy} onClick={() => void leave()}>{sample ? 'Leave the sample' : 'Sign out'}</Button>}>
+    <AppShell action={<Button variant="ghost" size="lg" disabled={busy} onClick={() => void leave()}>Sign out</Button>}>
       <div className="family">
         <div className="family-head">
           <div className="app-head">
-            <h1 ref={heading} tabIndex={-1} className="display-lg">{sample ? 'This is a sample family.' : 'These are your family’s stories.'}</h1>
-            <p className="body-lg">{sample ? 'Tom Whelan is a fictional storyteller. You can look around, but you can’t change anything.' : 'Send a link when someone is ready to talk. Their chapters will appear here.'}</p>
+            <h1 ref={heading} tabIndex={-1} className="display-lg">These are your family’s stories.</h1>
+            <p className="body-lg">Send a link when someone is ready to talk. Their chapters will appear here.</p>
           </div>
-          {family.stories.length > 0 && <ButtonLink href="/app/new" variant="inverse" size="xl">{sample ? 'Start your own' : 'Add a storyteller'}</ButtonLink>}
+          {family.stories.length > 0 && <ButtonLink href="/app/new" variant="inverse" size="xl">Add a storyteller</ButtonLink>}
         </div>
         {!removing && !changing && alert}
         {family.stories.length === 0 && (
@@ -54,26 +53,24 @@ export function FamilyHome({ family }: { family: Family }) {
               <div className="story-cover"><BookCover {...s} still /></div>
               <div className="story-body">
                 <div className="story-title">
-                  <h2 className="headline">{sample ? 'Tom Whelan' : s.name}</h2>
-                  {sample ? <Badge tone="success">2 chapters ready</Badge> : s.sessions ? <Badge tone="success">{s.sessions === 1 ? '1 session recorded' : `${s.sessions} sessions recorded`}</Badge> : <Badge tone="info">Ready for the first session</Badge>}
+                  <h2 className="headline">{s.name}</h2>
+                  {s.sessions ? <Badge tone="success">{s.sessions === 1 ? '1 session recorded' : `${s.sessions} sessions recorded`}</Badge> : <Badge tone="info">Ready for the first session</Badge>}
                 </div>
-                <p className="subtle">{sample ? 'Tom has recorded eight sessions. The next one picks up at Mrs Doyle’s house.' : s.sessions ? `${s.name} has recorded ${minutes(s.seconds)} so far.` : `The first session is about ${lifePeriod(s.period).name.toLowerCase()}.`}</p>
+                <p className="subtle">{s.sessions ? `${s.name} has recorded ${minutes(s.seconds)} so far.` : `The first session is about ${lifePeriod(s.period).name.toLowerCase()}.`}</p>
                 <div className="setup-actions">
                   <ButtonLink href={`/app/story/${s.code}`} size="lg" icon="book">Open the book</ButtonLink>
                   <Button size="lg" icon="link" onClick={() => setSharing(s)}>Share the link</Button>
                   <ButtonLink href={`/app/session/${s.code}`} size="lg">Open the interview</ButtonLink>
-                  {!sample && <Button size="lg" variant="ghost" aria-label={`Delete ${possessive(s.name)} story`} onClick={() => { setProblem(null); setRemoving(s) }}>Delete</Button>}
+                  <Button size="lg" variant="ghost" aria-label={`Delete ${possessive(s.name)} story`} onClick={() => { setProblem(null); setRemoving(s) }}>Delete</Button>
                 </div>
               </div>
             </li>
           ))}
         </ul>
-        {!sample && (
-          <div className="family-passcode">
-            <p className="body-sm subtle">Yore can’t show your family passcode again, because it only keeps a scrambled copy. If it is lost, you can make a new one.</p>
-            <Button size="lg" onClick={() => { setProblem(null); setPasscode(null); setChanging(true) }}>Make a new passcode</Button>
-          </div>
-        )}
+        <div className="family-passcode">
+          <p className="body-sm subtle">Yore can’t show your family passcode again, because it only keeps a scrambled copy. If it is lost, you can make a new one.</p>
+          <Button size="lg" onClick={() => { setProblem(null); setPasscode(null); setChanging(true) }}>Make a new passcode</Button>
+        </div>
       </div>
       <Dialog open={sharing !== null} onClose={() => setSharing(null)} title={`Share ${sharing ? possessive(sharing.name) : 'the'} interview`} description="Anyone with this link can record an answer, so send it only to the storyteller.">
         {sharing && <ShareLink code={sharing.code} name={sharing.name} />}

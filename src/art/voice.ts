@@ -25,25 +25,40 @@ const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+A
 /** Phones only allow sound that begins with a press, so this is called from one. */
 export function warmUp() {
   player ??= new Audio()
+  player.onended = player.onerror = null
   player.src = SILENCE
   void player.play().catch(() => {})
 }
 
-/** Says one line, from Yore's own recording if there is one, or else in a voice from the browser. */
-export function say(text: string, audio?: string) {
+export type Spoken = { text: string; audio?: string }
+
+/** Says some lines in order, from Yore's own recordings where there are any, or else in a voice from the browser. */
+export function say(...lines: Spoken[]) {
   hush()
-  if (!audio) return sayWithBrowser(text)
   const mine = turn
-  player ??= new Audio()
-  player.src = audio
-  player.play().catch(() => { if (mine === turn) sayWithBrowser(text) })
+  const next = (i: number) => {
+    const line = lines[i]
+    if (!line || mine !== turn) return
+    let done = false
+    const once = (then: () => void) => () => { if (!done && mine === turn) { done = true; then() } }
+    const after = () => next(i + 1)
+    const instead = once(() => sayWithBrowser(line.text, after))
+    if (!line.audio) return instead()
+    player ??= new Audio()
+    player.onended = once(after)
+    player.onerror = instead
+    player.src = line.audio
+    player.play().catch(instead)
+  }
+  next(0)
 }
 
-function sayWithBrowser(text: string) {
+function sayWithBrowser(text: string, then: () => void) {
   const voice = pickVoice('narrator')
-  if (!voice) return
+  if (!voice) return then()
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.voice = voice
   utterance.rate = 0.92
+  utterance.onend = then
   window.speechSynthesis.speak(utterance)
 }
