@@ -55,6 +55,8 @@ The home page asks what brings you there, so everyone has one clear place to sta
 | [8](#test-8-you-are-a-stranger-who-shouldnt-get-in) | A stranger who shouldn't get in | 1 minute | No |
 | [9](#test-9-something-goes-wrong) | A storyteller when something goes wrong | 2 minutes | Yes |
 
+The people in the pictures below are made up.
+
 ### Test 1: You are just looking
 
 1. Open [the example chapter](https://yore-busgz.sprites.app/app/book/harbour).
@@ -62,8 +64,6 @@ The home page asks what brings you there, so everyone has one clear place to sta
 3. Under the second paragraph, choose "Session 1, 02:05 and Session 2, 00:31".
 
 **You should see** the exact words that paragraph came from, with a button to hear each one.
-
-<img src="./docs/images/chapter.png" alt="A chapter with one paragraph highlighted and the storyteller's exact words beside it" width="720" />
 
 Tom, the man in this chapter, is made up, and computer voices read it. A real family's audiobook uses the storyteller's own recordings.
 
@@ -82,6 +82,8 @@ Tom, the man in this chapter, is made up, and computer voices read it. A real fa
 3. Choose the part of life to start with, check the details and **write down the three-word passcode**.
 4. Press **Create the story**.
 
+<img src="./docs/images/start.png" alt="The first step of starting a story, with a name and a decade filled in beside a picture of the book" width="720" />
+
 **You should see** a private interview link for the storyteller. The link and the passcode do different jobs: the link only opens the interview, and the passcode opens everything.
 
 ### Test 4: You are the storyteller
@@ -92,15 +94,21 @@ This is the main test. You play the storyteller, so you can answer about your ow
 2. Answer the three questions and their follow-ups. Two or three sentences each is plenty. You can press **Skip this one** or **Stop here** at any time.
 3. At the end, press **Record another session** and do a second one.
 
+<img src="./docs/images/interview.png" alt="The interview on a phone, with one large button and a question about something from last time" width="300" />
+
 **You should hear** the second session bring up something from the first. That is Yore's memory at work.
 
 ### Test 5: You are the family, reading the book
 
 1. After both sessions, open [your family page](https://yore-busgz.sprites.app/app/family) and press **Open the book**.
 2. Play back any answer and read what Yore wrote down. Then open **People and places** to see who and what came up.
-3. Wait a minute or two for the chapter, then press **Open the latest chapter**.
+3. Wait a minute or two for the chapter, then press **Open the latest chapter**. You can close the page while you wait, because Yore keeps working.
 4. Press **Listen** to hear the audiobook, then open the source under any paragraph.
 5. If Yore misheard a name, press **Correct a name** at the end of the chapter. Type what Yore wrote and the right spelling, then press **Correct it**.
+
+<img src="./docs/images/family.png" alt="The family page, with one storyteller and buttons to open the book, share the link and open the interview" width="720" />
+
+<img src="./docs/images/chapter.png" alt="A finished chapter with one paragraph highlighted and the storyteller's exact words beside it" width="720" />
 
 **You should hear** a narrator's short lines and your own voice in between. A corrected name changes in the recordings page, the notes and the chapter. Yore writes a chapter only if there is enough to work with, so very short answers may not make one.
 
@@ -108,6 +116,8 @@ This is the main test. You play the storyteller, so you can answer about your ow
 
 1. On the chapter from test 5, press **Share this chapter** and copy the link.
 2. Open the link in a private window, or send it to a friend.
+
+<img src="./docs/images/shared.png" alt="A shared chapter on a phone, with a button to listen" width="300" />
 
 **You should see** that one chapter, with its audiobook and sources. You shouldn't be able to reach the rest of the book.
 
@@ -187,7 +197,7 @@ These checks catch a lot, but they can't catch everything. If a name is spelled 
 | Somewhere to keep recordings for months | Its files stay there, even while it sleeps |
 | A way to cut and join sound | It is a full computer, so it can run a sound editor called ffmpeg |
 | Long quiet gaps, because families talk once a week | It sleeps between visits and wakes when someone opens a link |
-| Time to finish a chapter after everyone has left | Yore can ask it to stay awake until the work is done, and then let it sleep |
+| Time to finish a chapter after everyone has left | Yore asks it to stay awake until the work is done, and then lets it sleep |
 | Safety for private recordings | Connectors hold the secret keys, so they are never stored beside the recordings |
 
 ## Privacy

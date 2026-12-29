@@ -10,6 +10,7 @@ import { toRing, VoiceRings } from './VoiceRings'
 
 type Phase = 'intro' | 'starting' | 'question' | 'thinking' | 'stuck' | 'ended'
 
+const GUIDE = '/api/how-to.mp3'
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`
 
 const troubles: Record<Trouble, string> = {
@@ -47,6 +48,7 @@ export function Interview({ driver }: { driver: Driver }) {
   const kept = useRef<Clip[]>([])
   const retry = useRef<() => void>(() => {})
   const gone = useRef(false)
+  const guide = useRef(GUIDE)
 
   const recording = status === 'recording'
   const turn = turns[turns.length - 1]
@@ -57,6 +59,16 @@ export function Interview({ driver }: { driver: Driver }) {
   useEffect(() => {
     gone.current = false
     return () => { gone.current = true; hush(); kept.current.forEach((c) => URL.revokeObjectURL(c.url)) }
+  }, [])
+
+  // The spoken guide is fetched early, so nobody waits in silence after pressing the button.
+  useEffect(() => {
+    let url = ''
+    fetch(GUIDE).then(async (r) => {
+      if (!r.ok || gone.current) return
+      guide.current = url = URL.createObjectURL(await r.blob())
+    }).catch(() => {})
+    return () => { guide.current = GUIDE; URL.revokeObjectURL(url) }
   }, [])
 
   // Ask before closing a tab that holds the only copy of something.
@@ -78,7 +90,7 @@ export function Interview({ driver }: { driver: Driver }) {
     setTurns((all) => [...all, next])
     setPhase('question')
     // The button is explained once, before the first question.
-    if (aloud) say(...(next.n === 0 ? [{ text: howTo, audio: '/api/how-to.mp3' }] : []), next)
+    if (aloud) say(...(next.n === 0 ? [{ text: howTo, audio: guide.current }] : []), next)
   }
 
   /** Waits for the next question. If Yore can't be reached, nothing is lost and the same step can be tried again. */
