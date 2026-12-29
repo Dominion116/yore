@@ -6,8 +6,8 @@ import { docAt, docs } from './content/docs'
  * writes it into each page's HTML, because link previews don't run JavaScript.
  */
 
-/** Change this when the site moves to its Sprite. */
-export const SITE_URL = 'https://yorebook.pages.dev'
+/** The address of the live site, used in link previews and the sitemap. */
+export const SITE_URL = 'https://yore-busgz.sprites.app'
 
 export type Meta = { title: string; description: string; index: boolean }
 
