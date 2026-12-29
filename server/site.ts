@@ -7,7 +7,18 @@ type Page = { type: string; cache: string; body: Buffer; br?: Buffer; gzip?: Buf
 
 const TYPES: Record<string, string> = {
   html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', svg: 'image/svg+xml', txt: 'text/plain; charset=utf-8',
-  xml: 'application/xml', png: 'image/png', woff2: 'font/woff2', woff: 'font/woff',
+  xml: 'application/xml', png: 'image/png', woff2: 'font/woff2', woff: 'font/woff', mp3: 'audio/mpeg',
+}
+
+/** Sends a sound file, or the part of it that was asked for. Safari only plays sound that it can ask for in parts. */
+export function sendPart(request: FastifyRequest, reply: FastifyReply, size: number, read: (start: number, end: number) => unknown) {
+  reply.header('accept-ranges', 'bytes')
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? '')
+  if (!range || (!range[1] && !range[2])) return reply.header('content-length', size).send(read(0, size - 1))
+  const from = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))
+  const to = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
+  if (from > to) return reply.code(416).header('content-range', `bytes */${size}`).send()
+  return reply.code(206).header('content-range', `bytes ${from}-${to}/${size}`).header('content-length', to - from + 1).send(read(from, to))
 }
 
 /**
@@ -47,6 +58,7 @@ export function loadSite(folder: string) {
     if (path.length > 1 && path.endsWith('/')) return reply.redirect(`/${path.replace(/^\/+|\/+$/g, '')}`, 308)
     const page = find(path) ?? pages.get('/404')
     if (!page) return reply.code(404).type('text/plain').send('There is no page at this address.')
+    if (page.type === 'audio/mpeg') return sendPart(request, reply.type(page.type).header('cache-control', 'public, max-age=86400'), page.body.length, (start, end) => page.body.subarray(start, end + 1))
     const accepts = String(request.headers['accept-encoding'] ?? '')
     const encoding = page.br && /\bbr\b/.test(accepts) ? 'br' : page.gzip && /\bgzip\b/.test(accepts) ? 'gzip' : undefined
     if (page.br) reply.header('vary', 'accept-encoding')

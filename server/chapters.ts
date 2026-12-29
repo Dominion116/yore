@@ -6,7 +6,7 @@ import { lifePeriod, type LifePeriod } from '../src/content/periods'
 import { respell } from '../src/content/spelling'
 import { all, DATA, makeId, one, run, type SessionRow, type StoryRow, type TurnRow } from './db'
 import { folderOf, personOf, speech, speechFile } from './interviews'
-import { addJob } from './jobs'
+import { addJob, rewriting } from './jobs'
 import { about, plain, wasSaid } from './questions'
 import { ask, FAKE } from './services'
 import { spellingsFor } from './spellings'
@@ -67,14 +67,11 @@ export function queueBind(id: string) {
   addJob('bind', null, 10 * 60_000, { chapter: id, copy: chapter.archived + 1 })
 }
 
-/** Writes a chapter again, for example after names have been corrected. Its link stays the same. */
-export async function rewriteChapter(c: ChapterRow) {
-  if (c.status === 'writing' || c.sound === 'making') return
-  const sessions = [...new Set(answersFor(c.story_id, c.period).map((a) => a.session))]
-  run("UPDATE chapters SET status = 'writing', sound = 'making', sessions = ? WHERE id = ?", JSON.stringify(sessions), c.id)
-  run("DELETE FROM jobs WHERE kind IN ('chapter', 'audiobook', 'bind') AND json_extract(data, '$.chapter') = ?", c.id)
-  await rm(folderFor(c), { recursive: true, force: true })
-  addJob('chapter', null, 0, { chapter: c.id })
+/** Writes a chapter again, for example after names have been corrected. The old one stays until the new one is ready. */
+export function rewriteChapter(c: ChapterRow) {
+  if (c.status !== 'ready' || c.sound === 'making' || rewriting(c.id) === 'now') return
+  run("DELETE FROM jobs WHERE kind IN ('chapter', 'audiobook') AND json_extract(data, '$.chapter') = ?", c.id)
+  addJob('chapter', null, 0, { chapter: c.id, again: true })
 }
 
 // ---- Writing
@@ -135,9 +132,9 @@ function sourceFor(answers: Answer[], number: number, quote: string): Source | n
   return { turn: answer.id, session: answer.session, asked: answer.text, quote: quote.trim(), start: time?.start ?? null, end: time?.end ?? null, clip: null }
 }
 
-export async function writeChapter(id: string) {
+export async function writeChapter(id: string, again = false) {
   const chapter = chapterById(id)
-  if (!chapter || chapter.status === 'ready') return
+  if (!chapter || (chapter.status === 'ready' && !again)) return
   const story = one<StoryRow>('SELECT * FROM stories WHERE id = ?', chapter.story_id)!
   const answers = answersFor(story.id, chapter.period)
   if (!answers.length) throw new Error('There is nothing to write from')
@@ -199,7 +196,10 @@ export async function writeChapter(id: string) {
   for (const p of written) p.text = fix(p.text)
   for (const l of lines) l.text = fix(l.text)
   for (const s of new Set([...written.flatMap((p) => p.from), ...used])) Object.assign(s, { asked: fix(s.asked), quote: fix(s.quote) })
-  // Deleted, or changed by a deleted session, while Yore was writing: this updates nothing.
+  // A session was deleted while Yore was writing, so its words can't be used.
+  if (answers.some((a) => !one('SELECT id FROM turns WHERE id = ?', a.id))) throw new Error('A recording for this chapter is gone')
+  if (again) run('UPDATE chapters SET sessions = ? WHERE id = ?', JSON.stringify([...new Set(answers.map((a) => a.session))]), id)
+  // Deleted while Yore was writing: this updates nothing.
   const { changes } = run("UPDATE chapters SET status = 'ready', title = ?, teaser = ?, paragraphs = ?, lines = ?, sound = ? WHERE id = ?", fix(title), fix(teaser), JSON.stringify(written), JSON.stringify(lines), used.length ? 'making' : 'none', id)
   if (!changes) return
   if (used.length) addJob('audiobook', null, 0, { chapter: id })
@@ -250,7 +250,7 @@ export async function makeAudiobook(id: string) {
   }
 }
 
-async function joinClips(chapter: ChapterRow) {
+async function joinClips(chapter: ChapterRow): Promise<void> {
   const { id } = chapter
   if (chapter.status !== 'ready' || chapter.sound === 'ready') return
   const folder = folderFor(chapter)
@@ -296,8 +296,11 @@ async function joinClips(chapter: ChapterRow) {
   await toMp3(raw, join(folder, 'making.mp3'))
   await rename(join(folder, 'making.mp3'), join(folder, 'chapter.mp3'))
   await Promise.all(['chapter.raw', 'clip.raw'].map((f) => rm(join(folder, f), { force: true })))
-  const { changes } = run("UPDATE chapters SET sound = 'ready', paragraphs = ?, lines = ?, seconds = ? WHERE id = ?", JSON.stringify(paragraphs), JSON.stringify(spoken), seconds(length), id)
-  if (!changes) return
+  const now = chapterById(id)
+  if (!now) return
+  // A name was corrected while Yore was making the audio, so it starts again from the corrected words.
+  if (now.paragraphs !== chapter.paragraphs || now.lines !== chapter.lines) return joinClips(now)
+  run("UPDATE chapters SET sound = 'ready', paragraphs = ?, lines = ?, seconds = ? WHERE id = ?", JSON.stringify(paragraphs), JSON.stringify(spoken), seconds(length), id)
   // The words went to Box without it, so both are copied again.
   if (chapter.archived) queueBind(id)
 }
@@ -314,7 +317,7 @@ export function readChapter(c: ChapterRow) {
   const story = one<StoryRow>('SELECT * FROM stories WHERE id = ?', c.story_id)!
   const chapters = chaptersOf(c.story_id)
   return {
-    ...cardFor(c, chapters.findIndex((x) => x.id === c.id)), name: story.name, sound: c.sound,
+    ...cardFor(c, chapters.findIndex((x) => x.id === c.id)), name: story.name, sound: c.sound, rewriting: rewriting(c.id),
     paragraphs: (JSON.parse(c.paragraphs) as Paragraph[]).map((p) => ({ text: p.text, from: p.from.map(({ session, asked, quote, start, end, clip }) => ({ session, asked, quote, clip, seconds: start === null || end === null ? null : end - start })) })),
     lines: c.sound === 'ready' ? (JSON.parse(c.lines) as Line[]).map(({ who, text, at }) => ({ who, text, at })) : [],
   }

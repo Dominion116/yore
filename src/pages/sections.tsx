@@ -163,7 +163,7 @@ export function Sample() {
             {chapter.lines.map((l, i) => <button key={i} type="button" data-who={l.who} data-past={i <= index} aria-current={i === index || undefined} aria-label={`Play from line ${i + 1}`} onClick={() => playFrom(i)}><i /></button>)}
           </div>
           <div className="sample-name">
-            <div><p className="title">Tom Whelan</p><p className="body-sm sample-note">He is a fictional demo storyteller. Your browser reads this preview aloud. <Link href={`/app/book/${chapter.id}`} className="link link-tall">Read this chapter.</Link></p></div>
+            <div><p className="title">Tom Whelan</p><p className="body-sm sample-note">He is a fictional demo storyteller. Computer voices read this preview aloud. <Link href={`/app/book/${chapter.id}`} className="link link-tall">Read this chapter.</Link></p></div>
             <button type="button" className="sample-play mono" onClick={() => (playing ? pause() : playFrom(index))}>
               <Icon name={playing ? 'pause' : 'play'} />{playing ? 'Pause' : 'Play'}
             </button>

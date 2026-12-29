@@ -86,8 +86,9 @@ export const topics: Topic[] = [
   },
 ]
 
-export type Line = { who: 'narrator' | 'tom'; text: string }
-export const chapters: { id: string; number: number; title: string; teaser: string; lines: Line[] }[] = [
+/** `audio` is a sound file in public/voice, made with Deepgram: Conor's voice for Tom and Florence's for the narrator. Make it again if its line changes. */
+export type Line = { who: 'narrator' | 'tom'; text: string; audio?: string }
+const written: { id: string; number: number; title: string; teaser: string; lines: Line[] }[] = [
   {
     id: 'harbour', number: 1, title: 'The harbour years', teaser: 'Tom grows up above the quay in Cobh.',
     lines: [
@@ -111,3 +112,4 @@ export const chapters: { id: string; number: number; title: string; teaser: stri
     ],
   },
 ]
+export const chapters = written.map((c) => ({ ...c, lines: c.lines.map((l, i): Line => ({ ...l, audio: `/voice/${c.id}-${i + 1}.mp3` })) }))

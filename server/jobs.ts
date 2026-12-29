@@ -90,17 +90,19 @@ const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Pro
     const folders = await foldersFor(story)
     const turns = answersOf(session.id)
     const day = new Date(session.created).toISOString().slice(0, 10)
+    // Box keeps the first of two files with the same name, and a deleted session's number is used again, so each name is made unique.
+    const label = `${day} session ${session.number} (${session.id.slice(0, 5)})`
     run('UPDATE sessions SET archived = 1 WHERE id = ?', session.id)
     for (const [i, turn] of turns.entries()) {
       // Stop if the session is deleted partway through.
       if (!one('SELECT id FROM sessions WHERE id = ?', session.id)) return
-      await boxFile(`${day} session ${session.number}, answer ${i + 1}.${turn.clip!.split('.').pop()}`, folders.recordings, await readFile(join(folderOf(session), turn.clip!)), typeOf(turn.clip!))
+      await boxFile(`${label}, answer ${i + 1}.${turn.clip!.split('.').pop()}`, folders.recordings, await readFile(join(folderOf(session), turn.clip!)), typeOf(turn.clip!))
     }
     const text = [`${story.name}, session ${session.number}: ${lifePeriod(session.period as LifePeriod).name}`, day, ...turns.map((t, i) => `Answer ${i + 1}\nYore asked: ${t.text}\n${story.name} said: ${t.transcript || 'Yore couldn’t make out any words.'}`)].join('\n\n')
-    await boxFile(`${day} session ${session.number}.txt`, folders.transcripts, `${text}\n`, 'text/plain')
+    await boxFile(`${label}.txt`, folders.transcripts, `${text}\n`, 'text/plain')
   },
 
-  chapter: (job) => writeChapter(idOf(job)),
+  chapter: (job) => writeChapter(idOf(job), (JSON.parse(job.data!) as { again?: boolean }).again),
   audiobook: (job) => makeAudiobook(idOf(job)),
 
   /** Copies a finished chapter to Box, as words and as sound. */
@@ -112,7 +114,7 @@ const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Pro
     const { chapters } = await foldersFor(story)
     // Box files can't be replaced through the connector, so a corrected chapter is added beside the old one.
     const { copy = 1 } = JSON.parse(job.data!) as { copy?: number }
-    const name = boxName(`${new Date(chapter.created).toISOString().slice(0, 10)} ${chapter.title}${copy > 1 ? ` (version ${copy})` : ''}`)
+    const name = `${boxName(`${new Date(chapter.created).toISOString().slice(0, 10)} ${chapter.title}`)} (${chapter.id.slice(0, 5)}${copy > 1 ? `, version ${copy}` : ''})`
     run('UPDATE chapters SET archived = ? WHERE id = ?', copy, chapter.id)
     const text = [chapter.title, `Told by ${story.name}. Written by Yore from ${story.name}’s recordings.`, ...(JSON.parse(chapter.paragraphs) as { text: string }[]).map((p) => p.text)].join('\n\n')
     await boxFile(`${name}.txt`, chapters, `${text}\n`, 'text/plain')
@@ -128,7 +130,13 @@ const work: Record<Kind, (job: Job, session: SessionRow, story: StoryRow) => Pro
 
 const MAX_ATTEMPTS = 8
 /** Writing a chapter is the most expensive thing Yore does, so it is tried fewer times. */
-const triesFor = (kind: Kind) => (kind === 'chapter' ? 3 : MAX_ATTEMPTS)
+const CHAPTER_ATTEMPTS = 3
+const triesFor = (kind: Kind) => (kind === 'chapter' ? CHAPTER_ATTEMPTS : MAX_ATTEMPTS)
+/** Whether a finished chapter is being written again, or couldn't be. The old one stays until the new one is ready. */
+export function rewriting(chapterId: string): 'now' | 'failed' | null {
+  const job = one<Job>("SELECT * FROM jobs WHERE kind = 'chapter' AND json_extract(data, '$.chapter') = ? AND json_extract(data, '$.again')", chapterId)
+  return job ? (job.attempts < CHAPTER_ATTEMPTS ? 'now' : 'failed') : null
+}
 const running = new Map<number, Promise<void>>()
 
 function start(job: Job): Promise<void> {
@@ -148,7 +156,7 @@ function start(job: Job): Promise<void> {
         return
       }
       const last = job.attempts + 1 >= triesFor(job.kind)
-      if (last && job.kind === 'chapter') run("UPDATE chapters SET status = 'failed' WHERE id = ?", idOf(job))
+      if (last && job.kind === 'chapter') run("UPDATE chapters SET status = 'failed' WHERE id = ? AND status = 'writing'", idOf(job))
       if (last && job.kind === 'audiobook') run("UPDATE chapters SET sound = 'failed' WHERE id = ?", idOf(job))
       console.error(`job ${job.kind} failed (try ${job.attempts + 1}):`, message)
       run('UPDATE jobs SET attempts = attempts + 1, error = ?, due = ? WHERE id = ?', message.slice(0, 300), Date.now() + 30_000 * 2 ** job.attempts, job.id)
@@ -162,7 +170,7 @@ function start(job: Job): Promise<void> {
 
 export async function runJobs() {
   closeStale()
-  const due = all<Job>("SELECT * FROM jobs WHERE due <= ? AND attempts < CASE kind WHEN 'chapter' THEN 3 ELSE ? END ORDER BY due LIMIT 5", Date.now(), MAX_ATTEMPTS)
+  const due = all<Job>("SELECT * FROM jobs WHERE due <= ? AND attempts < CASE kind WHEN 'chapter' THEN ? ELSE ? END ORDER BY due LIMIT 5", Date.now(), CHAPTER_ATTEMPTS, MAX_ATTEMPTS)
   await Promise.all(due.map(start))
 }
 

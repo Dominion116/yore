@@ -72,10 +72,13 @@ const answered = (turns: TurnRow[]): Exchange[] => turns.filter((t) => t.transcr
 /** Every question this storyteller has heard. */
 const askedBefore = (storyId: string) => all<{ text: string }>('SELECT t.text FROM turns t JOIN sessions s ON s.id = t.session_id WHERE s.story_id = ?', storyId).map((t) => t.text)
 
+/** The next session's number. One that was opened and left without a recording doesn't count. */
+const nextNumber = (storyId: string) => one<{ n: number }>('SELECT COALESCE(MAX(number), 0) AS n FROM sessions s WHERE story_id = ? AND (ended IS NOT NULL OR EXISTS (SELECT 1 FROM turns t WHERE t.session_id = s.id AND t.clip IS NOT NULL))', storyId)!.n + 1
+
 export function invitation(code: string) {
   const story = storyByCode(code)
   if (!story) throw new Problem(404, 'unknown-link')
-  const number = one<{ n: number }>('SELECT COUNT(*) AS n FROM sessions WHERE story_id = ? AND ended IS NOT NULL', story.id)!.n + 1
+  const number = nextNumber(story.id)
   return { name: story.name, period: periodFor(story.period as LifePeriod, number), number, limit: ANSWER_LIMIT, questions: 3 }
 }
 
@@ -90,14 +93,17 @@ function addTurn(session: SessionRow, turn: Omit<TurnView, 'n'>): TurnView {
 export async function begin(code: string) {
   const story = storyByCode(code)
   if (!story) throw new Problem(404, 'unknown-link')
-  closeStale()
+  // Reloading the page starts again here, so whatever was left open is finished first and its answers are kept.
+  // The next questions come from the last session, which may only just have finished.
+  do {
+    await closeOpen(story.id)
+    await waitForNotes(story.id)
+  } while (openSessions(story.id).length)
   const today = one<{ n: number }>('SELECT COUNT(*) AS n FROM sessions WHERE story_id = ? AND created > ?', story.id, Date.now() - 24 * HOUR)!.n
   if (today >= 8) throw new Problem(429, 'enough-today')
-  // The next questions come from the last session, which may only just have finished.
-  await waitForNotes(story.id)
   const plan = one<{ plan: string | null }>('SELECT plan FROM stories WHERE id = ?', story.id)
   if (!plan) throw new Problem(404, 'unknown-link')
-  const number = one<{ n: number }>('SELECT COALESCE(MAX(number), 0) AS n FROM sessions WHERE story_id = ?', story.id)!.n + 1
+  const number = nextNumber(story.id)
   const period = periodFor(story.period as LifePeriod, number)
   const questions = complete(plan.plan ? (JSON.parse(plan.plan) as Planned[]) : [], story.period as LifePeriod, number, askedBefore(story.id))
   const now = Date.now()
@@ -194,6 +200,16 @@ export function end(id: string) {
   })
 }
 
+const openSessions = (storyId: string) => all<{ id: string }>('SELECT id FROM sessions WHERE story_id = ? AND ended IS NULL', storyId).map((s) => s.id)
+
+/** Ends a storyteller's open sessions, once any answer that is still being heard has been saved. */
+async function closeOpen(storyId: string) {
+  for (const id of openSessions(storyId)) {
+    await Promise.allSettled([...working].filter(([key]) => key.startsWith(`${id}:`)).map(([, step]) => step))
+    end(id)
+  }
+}
+
 /** Ends sessions that were left open, such as a tab that was closed halfway. */
 export function closeStale() {
   for (const { id } of all<{ id: string }>('SELECT id FROM sessions WHERE ended IS NULL AND touched < ?', Date.now() - HOUR)) end(id)
@@ -240,6 +256,9 @@ export async function questionAudio(id: string, n: number): Promise<Buffer> {
 
 type Visit = { turns: TurnView[]; audio: Promise<Buffer>[]; expires: number; work?: Promise<TurnView | null> }
 const visits = new Map<string, Visit>()
+/** The most that Yore listens to for visitors in a day, in seconds. After that, their follow-up is the one written in advance. */
+const VISITORS_DAILY = 3 * 3600
+const heardToday = () => one<{ n: number | null }>("SELECT SUM(amount) AS n FROM spending WHERE what = 'deepgram-listen-seconds' AND session_id IS NULL AND at > ?", Date.now() - 24 * HOUR)?.n ?? 0
 export const isVisit = (id: string) => visits.has(id)
 
 export function beginVisit() {
@@ -257,8 +276,9 @@ export async function answerVisit(id: string, n: number, audio: Buffer, type: st
   // The second answer has no follow-up, so it isn't sent anywhere.
   if (n > 0) return null
   return visit.work ??= (async () => {
-    const { transcript } = await listen(audio, type, null)
-    const question = transcript
+    const full = heardToday() >= VISITORS_DAILY
+    const { transcript } = full ? { transcript: '' } : await listen(audio, type, null)
+    const question = full ? tryScript.steps[1].text : transcript
       ? await followUp({ person: null, soFar: [{ asked: visit.turns[0].text, said: transcript }], earlier: [], sessionId: null }).catch((error: Error) => {
           console.error('follow-up failed:', error.message)
           return tryScript.steps[1].text
