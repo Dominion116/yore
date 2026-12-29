@@ -126,7 +126,7 @@ export const docs: Doc[] = [
       { id: 'voice', title: 'Whose voice you hear', blocks: [
         'The audiobook is a mix of two voices. A computer voice reads the narrator’s short lines, and the rest is the storyteller’s own recordings.',
         'Yore will never clone a voice or make someone say something they didn’t say.',
-        { note: 'Tom is fictional, so he has no recordings. Your browser reads his chapters aloud.' },
+        { note: 'Tom is fictional, so he has no recordings. Computer voices from Deepgram read his chapters and his quotes.' },
       ] },
       { id: 'share', title: 'Share a chapter', blocks: [
         'Choose “Share this chapter” on a chapter page to copy its link. Anyone with that link can read the chapter, hear the audiobook and play the quotes behind it, without signing in. It doesn’t open the rest of the story.',
@@ -284,7 +284,7 @@ export const docs: Doc[] = [
           ['[Box](https://www.box.com/legal/privacypolicy)', 'Recordings, transcripts, chapters and the storyteller’s first name', 'It keeps a separate copy.'],
         ] } },
         'We ask Deepgram, in every request, not to use the audio or text to improve its models. Each company may keep what it receives for a time under its own terms, and may process it in another country, including the United States.',
-        '**Your browser’s maker** may also be involved. Your browser reads Tom’s book aloud, and it reads a question if Yore’s own voice isn’t available. Some browsers send that text to their own speech service. They don’t send your recording.',
+        '**Your browser’s maker** may also be involved. Your browser reads the questions in Tom’s sample session aloud. It also steps in if one of Yore’s own sound files can’t be played. Some browsers send that text to their own speech service. They don’t send your recording.',
         'If you use “Send the link”, the app you choose receives that link.',
       ] },
       { id: 'sharing', title: 'When you share a chapter', blocks: [
