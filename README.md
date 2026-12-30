@@ -7,7 +7,7 @@
 
 **Their stories, in their voice, for good.**
 
-[**Open Yore**](https://yore-busgz.sprites.app) • [Test it yourself](#test-it-yourself) • [How it works](#how-it-works) • [Why it runs on a Sprite](#why-it-runs-on-a-sprite) • [Run it on your computer](#run-it-on-your-computer)
+[**Open Yore**](https://yore-busgz.sprites.app) • [**Watch the video**](https://youtu.be/mIPVx2cifx0) • [Test it yourself](#test-it-yourself) • [How it works](#how-it-works) • [Why it runs on a Sprite](#why-it-runs-on-a-sprite) • [Run it on your computer](#run-it-on-your-computer)
 
 ![The Yore home page, showing the headline and three choices for where to start](./docs/images/home.png)
 
