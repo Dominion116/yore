@@ -8,24 +8,8 @@ The name: "of yore" means long ago, the days these stories come from.
   - it runs on a Sprite
   - it uses at least one Sprites connector
   - it's built during Hack-mas
-- **Deadline:** **1 January 2027, 11:59 PM Pacific** (07:59 UTC on 2 January). Target 1 January, evening UTC.
-- **What to submit** (Fly's Google Form):
-  - name and email
-  - agent name and a one-line description
-  - the connectors used
-  - a public GitHub repo with a licence
-  - a public demo URL from the Sprite
-  - a link to a post on X, Bluesky, LinkedIn or Reddit tagging @flydotio with a short demo
 
-  A video is optional but recommended.
-- **Prizes in reach:**
-  - grand prize $2,500
-  - second place $1,500
-  - Box partner prize ($1,500)
-  - Pinecone partner prize (AirPods Pro 3)
-  - Deepgram partner prize (the Deepgram Startup Program)
-
-  Yore uses all three partner products for real work.
+This is the plan we worked from. The README describes Yore as it is now.
 
 ---
 
@@ -107,21 +91,12 @@ Yore works for anyone's story: a grandparent, a parent, or yourself.
 
 ## 5. Demo plan
 
-**No elder is needed. The builder is the storyteller.** Yore preserves anyone's story, so the video shows Yore interviewing the builder about their own childhood:
+**No elder is needed. The builder is the storyteller.** Yore preserves anyone's story, so the builder can answer about their own childhood:
 - Session 1: three questions and follow-ups.
 - Session 2: a follow-up that refers back to a detail from session 1. This is the key moment.
 - The chapter: written and played back as an audiobook in the builder's own voice clips.
 
 The example chapter uses the made-up storyteller, clearly labelled, so judges can hear a finished chapter without recording two sessions.
-
-**The video (60 to 90 seconds):**
-1. The landing page: the pitch in one line, and a few seconds of the example chapter.
-2. Session 1: Yore asks about a childhood home. The answer mentions a grandmother's kitchen.
-3. Session 2: "You mentioned your grandmother's kitchen. What did she cook on Sundays?"
-4. Chapter 1, written: a paragraph appears, with a link to the passage it came from.
-5. Chapter 1, audiobook: narration and the builder's own voice.
-6. Box: the folder with recordings, transcripts and chapters.
-7. One line on why it runs on a Sprite (section 7).
 
 **Live for judges:** the public URL opens the landing page. "Try an interview" asks one question and gives a follow-up, then shows the example chapter.
 
@@ -160,8 +135,8 @@ Connectors are called from the server at `http://sprite.internal/v1/gateway/<pro
 | 1. Interface (all UI) | 28–29 Dec | Landing page with the sample chapter player; `/app` sign-in and the "Try an interview" entry; storyteller setup and life-period choice; the session screen (question in large text, the record, done, skip and stop buttons, "thinking" and follow-up states, the session-end screen); the family page with chapters, audiobook player, transcripts and people and places; the chapter page with paragraph-to-passage links; the share-link dialog; the fictional sample book; `/docs`; empty, loading, error and "asleep, waking up" states. All on sample data, with recording working in the browser and the agent's replies faked | Every screen and state works on sample data, on a phone and a laptop |
 | 2. Setup | 29 Dec | Create the Sprite; install ffmpeg; connect Deepgram, Pinecone, Box and Anthropic (access limited to this Sprite); register the service; make the URL public; deploy the Phase 1 interface; **Day-1 checks** (below) | The interface is live on the Sprite URL; checks pass, or each has a written fallback |
 | 3. Interviews and memory | 30 Dec | Connect the session screen to recording, transcription, spoken questions, follow-ups, extraction to Pinecone, and session 2 opening from memory | A two-session run produces a follow-up from session 1 |
-| 4. Chapters, audio and archive | 31 Dec | Chapter writing with links to passages, clip cutting and the audiobook chapter, the Box archive, real audio for the fictional sample book, "Try an interview" made live | A judge can hear the sample book and try an interview |
-| 5. Ship | 1 Jan | README (problem, how it works, a "Why it runs on a Sprite" table, setup, privacy), the video with the builder as storyteller, the social post tagging @flydotio, the form | Submitted |
+| 4. Chapters, audio and archive | 31 Dec | Chapter writing with links to passages, clip cutting and the audiobook chapter, the Box archive, real audio for the example chapter, "Try an interview" made live | A judge can hear the example chapter and try an interview |
+| 5. Ship | 1 Jan | README (problem, how it works, a "Why it runs on a Sprite" table, setup, privacy) | Anyone can follow the README and test Yore |
 
 **Day-1 checks:**
 1. Deepgram through the connector: `/v1/listen` on a MediaRecorder clip with word timings (needed to cut clips); `/v1/speak` returns playable audio.
